@@ -282,7 +282,7 @@ static void prj_new(void)
     prj.swing = 50;
     prj.root = 9;                               /* A */
     prj.scale = 2;                              /* MINOR */
-    prj.lock = 1;
+    prj.lock = 0;                               /* (Gabare 0.9) the keys play every note, as a piano; SCL K3 locks them to the scale */
     prj.step = 1;
     prj.song_len = 1;
     prj.song[0].rep = 1;
@@ -608,7 +608,9 @@ static int song_insert(uint32_t at, uint32_t pat, uint32_t rep)   /* an entry at
     prj.song[at].pat = (uint8_t)pat;
     prj.song[at].rep = (uint8_t)(rep ? rep : 1u);
     prj.song_len++;
-    if (sq_play && prj.mode && at <= sq_songpos)
+    if (SONG_LOOP && at < SONG_LOOP)
+        SONG_LOOP++;                            /* (Gabare 0.9) the loop stays on its entry */
+    if (sq_play && sq_song && at <= sq_songpos)
         sq_adj += 1;                            /* the entry playing moved one on: so does the sequencer */
     touched();
     return 1;
@@ -621,11 +623,13 @@ static void song_delete(uint32_t at)
     for (k = at; k + 1u < prj.song_len; k++)
         prj.song[k] = prj.song[k + 1u];
     prj.song_len--;
-    if (sq_play && prj.mode) {
+    if (SONG_LOOP == at + 1u) SONG_LOOP = 0;    /* (Gabare 0.9) its entry went: back to the first */
+    else if (SONG_LOOP > at + 1u) SONG_LOOP--;
+    if (sq_play && sq_song) {
         if (at < sq_songpos)
             sq_adj -= 1;                        /* one before it went: the sequencer moves back one */
         else if (at == sq_songpos)
-            sq_goto = (uint8_t)(at < prj.song_len ? at : 0u);   /* this one went: after it, the one that followed */
+            sq_goto = (uint8_t)(at < prj.song_len ? at : song_loop());   /* this one went: after it, the one that followed */
     }
     touched();
 }
@@ -1234,6 +1238,8 @@ static void prj_sanitize(void)                  /* a loaded project: nothing out
     }
     prj.grv.on = prj.grv.on ? 1u : 0u;
     prj.grv.len = (uint8_t)clampi(prj.grv.len, 1, 16);
+    if (SONG_LOOP > prj.song_len) SONG_LOOP = 0;   /* (Gabare 0.9) the chain's loop on an entry it has */
+    prj.grv.pad[1] = 0;
     for (i = 0; i < 16u; i++)
         prj.grv.tick[i] = (uint8_t)clampi(prj.grv.tick[i], 1, 12);
 }

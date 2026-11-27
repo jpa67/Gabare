@@ -171,7 +171,8 @@ static void seq_start(void)
     s_pat = sq_start_pat < NPAT ? sq_start_pat : 0u;
     s_pos = sq_start_pos;
     s_rep = 0;
-    if (prj.mode && prj.song_len) {
+    sq_song = (uint8_t)(prj.mode && !sq_pattern_only);
+    if (sq_song && prj.song_len) {
         if (s_pos >= prj.song_len)
             s_pos = 0;
         s_pat = prj.song[s_pos].pat < NPAT ? prj.song[s_pos].pat : 0u;
@@ -237,17 +238,17 @@ static void seq_next_row(void)
         } else {
             uint32_t head = s_head;             /* (the first half of the pair that just ended, if it did) */
             s_head = 0xFF;
-            if (prj.mode && prj.song_len) {
+            if (sq_song && prj.song_len) {
                 if (sq_goto < NSONG) {          /* the entry playing was deleted: the one after it */
-                    s_pos = sq_goto < prj.song_len ? sq_goto : 0u;
+                    s_pos = sq_goto < prj.song_len ? sq_goto : song_loop();
                     s_rep = 0;
                     sq_goto = 0xFF;
                 } else if (s_pos >= prj.song_len)
-                    s_pos = 0, s_rep = 0;
+                    s_pos = song_loop(), s_rep = 0;
                 else if (++s_rep >= song_rep(s_pos)) {   /* played its times: the next entry */
                     s_rep = 0;
                     if (++s_pos >= prj.song_len)
-                        s_pos = 0;
+                        s_pos = song_loop();    /* (Gabare 0.9) back to the chain's loop */
                 }
                 s_pat = prj.song[s_pos].pat < NPAT ? prj.song[s_pos].pat : 0u;
             } else if (sq_next < NPAT) {

@@ -32,6 +32,10 @@ Gabare starts from KAWA 0.10. Anything not listed here is KAWA as it is; in the 
 | Arpeggio | the ARP cell effect | also an **arpeggiator on the keys** (ARPEGGIO page, written by REC); SLOOP's 15 modes, swing, chance, keys hold (ARPEGGIO 2, 0.9) | 0.3 |
 | Track effect | 9 types | also SLOOP's INSERT types: SOFT, HARD, FOLD, FUZZ, PHASER, FLANGER, CHORUS | 0.9 |
 | MIDI in | clock; notes on the cursor's track, over USB | also the TRS MIDI IN, channels 1-6 on tracks 1-6 (OPTIONS), CCs, Program Change, pitch bend, sustain | 0.9 |
+| Keys of a new song | locked to the scale (A minor): a black key out of it plays the white key on its left | **free**: every key plays its own note, as a piano; SCL, K3 locks them to the scale | 0.9 |
+| An OFF cell | K1 down past the lowest note | also K1 one step left on an empty cell | 0.9 |
+| Song chain | after its last entry, back to the first | **REC** on an entry: the chain comes back to it (an intro played once); a red bar marks it | 0.9 |
+| PLAY in SONG mode | the song, from any page | the song from the SONG page; from the other pages, the pattern on screen looping (a MIDI START: the song) | 0.9 |
 | PC MODE | — | the FM-1 as a **MIDI keyboard** for Fm1Studio: PROJECTS → PC MODE; keys, buttons and encoders go out over USB, Gabare stays silent; **hold HOME 2 s** to come back | 0.9 |
 | Chords | one note a track | the **ACC** cell effect, up to 4 notes together | 0.6 |
 | FM track (**FM SOUND**) | KAWA's 12 FM sounds | also the **FM-1's 128 original voices** (0.5) and a **DX7 bank** of 32 voices (0.3) | 0.3 |

@@ -48,6 +48,7 @@ static void start(void)
 {
     sq_start_pat = 0;
     sq_start_pos = 0;
+    sq_pattern_only = 0;                        /* (Gabare 0.9) a start as from the CHAINE page: the song, in CHAINE mode */
     sq_req = 1;
 }
 
@@ -427,6 +428,35 @@ int main(void)
         CHECK(!pc_mode && page == PG_TRACK && hml_n == n0 + 1u && host_midi_log[n0 % 64u] == (0xB0u | 123u << 8),
               "11. SysEx 24 off: mode %u, page %u, all notes off sent", pc_mode, page);
         printf("11. MODE PC: INFO says it, SysEx 24 on / off, all notes off at the end\n");
+    }
+    {   /* 12. (Gabare 0.9) the chain's loop: 1 2 3, back to the second entry; it stays on its entry when one is added
+         * or deleted before it, and goes with its entry */
+        uint32_t seen[8], n = 0, last = 0xFFu, g;
+        fresh();
+        for (i = 0; i < 3u; i++) { prj.pat[i].len = 4; prj.song[i].pat = (uint8_t)i; prj.song[i].rep = 1; }
+        prj.song_len = 3;
+        prj.mode = 1;
+        SONG_LOOP = 2;                          /* the second entry */
+        start();
+        for (g = 0; g < 40000u && n < 6u; g++) {
+            block();
+            if (sq_play && sq_pat != last) { last = sq_pat; seen[n++] = sq_pat + 1u; }
+        }
+        got[0] = 0;
+        for (i = 0; i < n; i++) fmt_u(got + str_len(got), seen[i], 0), str_cat(got, " ");
+        CHECK(n == 6u && seen[3] == 2u && seen[4] == 3u && seen[5] == 2u, "12. loop: patterns %s(want 1 2 3 2 3 2)", got);
+        sq_req = 2;
+        block();
+        song_insert(0, 5, 1);
+        CHECK(SONG_LOOP == 3u && prj.song[song_loop()].pat == 1u, "12. an entry before it: the loop stays on its entry (%u)", SONG_LOOP);
+        song_delete(3);
+        CHECK(SONG_LOOP == 3u, "12. one after it deleted: the loop stays (%u)", SONG_LOOP);
+        song_delete(2);
+        CHECK(SONG_LOOP == 0u && song_loop() == 0u, "12. its entry deleted: back to the first (%u)", SONG_LOOP);
+        SONG_LOOP = 9;
+        prj_sanitize();
+        CHECK(SONG_LOOP == 0u, "12. a loop past the chain's end is dropped (%u)", SONG_LOOP);
+        printf("12. the chain's loop: patterns %s\n", got);
     }
     if (fails) { printf("features_test: %d failures\n", fails); return 1; }
     printf("features_test: passed\n");

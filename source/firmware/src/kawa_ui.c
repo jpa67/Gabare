@@ -362,7 +362,7 @@ static void draw_top(void)
             x = g_text(x + 4, 4, s, C_GOLD, T_CROP);
         }
     }
-    if (prj.mode && !(on && page != PG_FX)) {
+    if ((sq_play ? sq_song : prj.mode) && !(on && page != PG_FX)) {
         int32_t cx;
         s[0] = 0;
         str_cat(fmt_u(s, (uint32_t)sq_songpos + 1u, 0), "/");
@@ -1717,7 +1717,7 @@ static void draw_song(void)
         if (!g_vis(y, 42)) continue;
         if (k < prj.song_len) {
             uint32_t pn = prj.song[k].pat, rep = prj.song[k].rep ? prj.song[k].rep : 1u;
-            int playing = sq_play && prj.mode && k == sq_songpos;
+            int playing = sq_play && sq_song && k == sq_songpos;
             uint16_t pcol = TRK_COL[pn % NTRK];
             g_rrect(x, y, 27, 38, playing ? C_WHITE : g_mix(C_BG2, pcol, 120));
             fmt_u(s, pn + 1u, 2);
@@ -1730,6 +1730,8 @@ static void draw_song(void)
                 for (j = 0; j < rep && j < 8u; j++)
                     g_rect(x + 3 + (int32_t)j * 3, y + 33, 2, 2, j <= sq_rep ? C_REC : C_RULE);
             }
+            if (SONG_LOOP && k == song_loop())  /* (Gabare 0.9) the loop comes back here: a red bar inside its left edge */
+                g_rect(x + 1, y + 3, 4, 32, C_REC);
         } else if (k == prj.song_len)
             g_text_c(x + 14, y + 12, "+", C_FAINT, T_CROP | T_BOLD);
         if (k == song_cur) { g_frame(x - 1, y - 1, 29, 40, C_GOLD); g_frame(x - 2, y - 2, 31, 42, C_GOLD); }
@@ -2024,7 +2026,7 @@ static const help_t HELP[LANG_N][PG_HELP] = {
      {{"ENV / MIX", "PISTE / MASTER", "-"}, {"NOIRES: MUET  ARP+NOIRE: SOLO", "APRES LA 6: LE MASTER"}},
      {{"-", "PISTE", "MOTIF"}, {"BLANCHE: UN OUTIL", "SCL: GAMME, PUIS MAGIE", "SAVE TENU: LES OUTILS"}},
      {{"-", "PISTE", "MOTIF"}, {"UNE TOUCHE: LA TONIQUE", "VERROU: NOTES DE LA GAMME", "SCL ENCORE: MAGIE"}},
-     {{"GROOVE, OPTIONS", "ENTREE", "SON MOTIF"}, {"BLANCHE: MOTIF  K3: X FOIS", "OCT+ AJOUTE  OCT- ENLEVE", "GLO: GROOVE, OPTIONS"}},
+     {{"GROOVE, OPTIONS", "ENTREE", "SON MOTIF"}, {"BLANCHE: MOTIF  K3: X FOIS", "OCT+ AJOUTE  OCT- ENLEVE", "REC: LA BOUCLE REVIENT ICI"}},
      {{"CHOIX", "-", "-"}, {"OCT+: OK   OCT-: RETOUR", "SAVE PUIS OCT+: SAUVER VITE"}},
      {{"CHAINE / GROOVE", "METRONOME", "VOLUME CLIC"}, {"K1-K4: THEME LANGUE HORLOGE", "POLICE: TOUS GARDES", "GLO: RETOUR A LA CHAINE"}},
      {{"ENVOIS/LIVE/FILTRE", "PISTE", "MOTIF"}, {"FX TENU + BLANCHES", "OCT: 4 BANQUES  NOIRES: MUETS", "DETRUIT, BEAT: K2 INTENSITE"}}},
@@ -2035,7 +2037,7 @@ static const help_t HELP[LANG_N][PG_HELP] = {
      {{"ENV / MIX", "TRACK / MASTER", "-"}, {"BLACK: MUTE  ARP+BLACK: SOLO", "PAST TRACK 6: MASTER"}},
      {{"-", "TRACK", "PATTERN"}, {"WHITE KEY: A TOOL", "SCL: SCALE, THEN MAGIC", "SAVE HELD: THE TOOLS"}},
      {{"-", "TRACK", "PATTERN"}, {"A KEY: THE ROOT", "LOCK: NOTES OF THE SCALE", "SCL AGAIN: MAGIC"}},
-     {{"GROOVE, OPTIONS", "ENTRY", "ITS PATTERN"}, {"WHITE KEY: PATTERN K3: TIMES", "OCT+ ADD  OCT- DELETE", "GLO: GROOVE, OPTIONS"}},
+     {{"GROOVE, OPTIONS", "ENTRY", "ITS PATTERN"}, {"WHITE KEY: PATTERN K3: TIMES", "OCT+ ADD  OCT- DELETE", "REC: LOOP BACK TO HERE"}},
      {{"CHOICE", "-", "-"}, {"OCT+: OK   OCT-: BACK", "SAVE THEN OCT+: QUICK SAVE"}},
      {{"SONG / GROOVE", "METRONOME", "CLICK VOLUME"}, {"K1-K4: THEME LANG CLOCK FONT", "ALL OF THEM ARE KEPT", "GLO: BACK TO THE SONG"}},
      {{"SENDS/LIVE/FILTER", "TRACK", "PATTERN"}, {"HOLD FX + WHITE KEYS", "OCT: 4 BANKS  BLACK: MUTES", "DESTROY, BEAT: K2 INTENSITY"}}},
@@ -2046,7 +2048,7 @@ static const help_t HELP[LANG_N][PG_HELP] = {
      {{"ENV / MEZCLA", "PISTA / MASTER", "-"}, {"NEGRAS: MUTE  ARP+NEGRA: SOLO", "TRAS LA 6: EL MASTER"}},
      {{"-", "PISTA", "PATRON"}, {"BLANCA: UNA HERRAMIENTA", "SCL: ESCALA, LUEGO MAGIA", "SAVE PULSADO: HERRAMIENTAS"}},
      {{"-", "PISTA", "PATRON"}, {"UNA TECLA: LA TONICA", "FIJA: NOTAS DE LA ESCALA", "SCL OTRA VEZ: MAGIA"}},
-     {{"GROOVE, OPCIONES", "ENTRADA", "SU PATRON"}, {"BLANCA: PATRON  K3: VECES", "OCT+ ANADE  OCT- QUITA", "GLO: GROOVE, OPCIONES"}},
+     {{"GROOVE, OPCIONES", "ENTRADA", "SU PATRON"}, {"BLANCA: PATRON  K3: VECES", "OCT+ ANADE  OCT- QUITA", "REC: EL BUCLE VUELVE AQUI"}},
      {{"ELECCION", "-", "-"}, {"OCT+: OK   OCT-: VOLVER", "SAVE Y OCT+: GUARDAR RAPIDO"}},
      {{"CANCION / GROOVE", "METRONOMO", "VOLUMEN CLIC"}, {"K1-K4: TEMA IDIOMA RELOJ FUENTE", "TODO SE GUARDA", "GLO: VOLVER A LA CANCION"}},
      {{"ENVIOS/LIVE/FILTRO", "PISTA", "PATRON"}, {"FX PULSADO + BLANCAS", "OCT: 4 BANCOS  NEGRAS: MUTE", "DESTRUYE, BEAT: K2 INTENSIDAD"}}}};
@@ -2242,11 +2244,12 @@ static void set_page(uint32_t p)
     page = (uint8_t)p;
 }
 
-static void play_from_cursor(void)               /* PLAY: the pattern on the screen, or the song from its entry */
+static void play_from_cursor(int button)         /* PLAY: the pattern on the screen, or the song from its entry */
 {
     if (play_from_top) {                        /* the demo, first played: its first entry, not the one on screen */
         play_from_top = 0;
         if (prj.mode && prj.song_len) {
+            sq_pattern_only = 0;
             sq_start_pos = 0;
             sq_start_pat = (uint8_t)pat_head(prj.song[0].pat);
             sq_next = 0xFF;
@@ -2257,6 +2260,8 @@ static void play_from_cursor(void)               /* PLAY: the pattern on the scr
     }
     sq_start_pat = (uint8_t)pat_head(ui_pat);   /* (a 64-step pair: from its first half) */
     sq_start_pos = 0;
+    sq_pattern_only = (uint8_t)(button && page != PG_SONG);   /* (Gabare 0.9) PLAY: the chain from its page, elsewhere the
+                                                               * pattern on screen; the MIDI clock's START: the song */
     if (prj.mode) {                             /* the song: from the cursor's entry, else from where the pattern is */
         int f = song_find(pat_head(ui_pat));
         sq_start_pos = song_cur < prj.song_len ? song_cur : 0u;
@@ -2273,7 +2278,7 @@ static void play_toggle(void)
         return;
     }
     sq_tick0 = clk_in_ticks;                    /* (the clock in: its ticks from now) */
-    play_from_cursor();
+    play_from_cursor(1);
 }
 
 /* the note a key plays on track t (a black key on a drum or slice track: its left neighbour, tuned an octave up) */
@@ -2341,10 +2346,10 @@ static void try_note_ends(void)
 static uint32_t next_pat(void)                  /* the pattern after the one playing, by the sequencer's own rule at the end of a pattern */
 {
     if (pat_linked(sq_pat)) return sq_pat + 1u;  /* 64 steps: on into the second half */
-    if (prj.mode && prj.song_len) {
+    if (sq_song && prj.song_len) {
         uint32_t pos = sq_songpos;
-        if (pos >= prj.song_len) pos = 0;
-        else if (sq_rep + 1u >= song_rep(pos)) pos = (pos + 1u) % prj.song_len;
+        if (pos >= prj.song_len) pos = song_loop();
+        else if (sq_rep + 1u >= song_rep(pos)) pos = pos + 1u < prj.song_len ? pos + 1u : song_loop();
         return prj.song[pos].pat < NPAT ? prj.song[pos].pat : 0u;
     }
     if (sq_next < NPAT) return sq_next;
@@ -2437,13 +2442,13 @@ static void cell_turn(cell_t *c, uint32_t pi, uint32_t t, uint32_t knob, int32_t
     int32_t v;
     if (undo) undo_push_merge(pi, 1);
     switch (knob) {
-    case 0: {                                   /* the note: ... empty, OFF, notes */
+    case 0: {                                   /* the note: OFF, empty, notes (left on an empty cell: OFF; below the lowest note: OFF) */
         int32_t lo = IS_TONAL(t) ? 12 : 1, hi = IS_TONAL(t) ? 119 : 16;
         int32_t n = c->note == NOTE_NONE ? -2 : c->note == NOTE_OFF ? -1 : c->note;
         while (d) {
             int32_t s = d > 0 ? 1 : -1;
             d -= s;
-            if (n == -2) n = s > 0 ? (int32_t)brush_note[t] : -2;
+            if (n == -2) n = s > 0 ? (int32_t)brush_note[t] : -1;   /* (Gabare 0.9) left on an empty cell: OFF at once */
             else if (n == -1) n = s > 0 ? (int32_t)brush_note[t] : -2;
             else if (s < 0 && n <= lo) n = -1;
             else if (IS_TONAL(t) && prj.lock) n = (int32_t)scale_step((uint32_t)n, s);
@@ -2707,7 +2712,7 @@ static void pat_select(int32_t d)
     ui_pat = (uint8_t)clampi(ui_pat + d, 0, NPAT - 1);
     if (cur_row >= plen()) cur_row = 0;
     follow = (uint8_t)(sq_play && pat_same(ui_pat, sq_pat));   /* browsing while it plays: the screen stays here */
-    if (sq_play && !prj.mode) sq_next = pat_same(ui_pat, sq_pat) ? 0xFF : (uint8_t)pat_head(ui_pat);   /* at the end of the one playing (a pair: from its first half) */
+    if (sq_play && !sq_song) sq_next = pat_same(ui_pat, sq_pat) ? 0xFF : (uint8_t)pat_head(ui_pat);   /* at the end of the one playing (a pair: from its first half) */
 }
 
 static void song_fresh(const char *msg)       /* after a new song, a load, the demo: the screen from the top */
@@ -2970,6 +2975,8 @@ static void button_down(uint32_t b)
             toast(arp_latch ? TR("NOTES TENUES", "LATCH ON", "NOTAS FIJAS") : TR("NOTES LIBRES", "LATCH OFF", "NOTAS LIBRES"));
         } else if (page == PG_SONG) {
             prj.mode ^= 1u;
+            sq_pattern_only = 0;                /* (Gabare 0.9) playing: the new mode at once */
+            sq_song = prj.mode;
             touched();
         } else if (page == PG_GRID && grid_held >= 0) {
             write_cell(gpat(grid_page), grow(grid_page) + (uint32_t)grid_held, trk(), 0, 0, 0, 0, 0);
@@ -3050,7 +3057,14 @@ static void button_up(uint32_t b)
         break;
     case BTN_REC:
         rec_held = 0;
-        if (!rec_turned) rec ^= 1u;
+        if (rec_turned) break;
+        if (page == PG_SONG && !rec && song_cur < prj.song_len) {   /* (Gabare 0.9) on SONG: the chain loops back here */
+            SONG_LOOP = (uint8_t)(SONG_LOOP == song_cur + 1u || !song_cur ? 0u : song_cur + 1u);
+            touched();
+            toast(SONG_LOOP ? TR("LA BOUCLE REVIENT ICI", "LOOP BACK HERE", "EL BUCLE VUELVE AQUI")
+                            : TR("BOUCLE AU DEBUT", "LOOP FROM THE START", "BUCLE DESDE EL INICIO"));
+        } else
+            rec ^= 1u;
         break;
     }
 }
@@ -3141,7 +3155,7 @@ static void keys_input(void)
                     mg_clone_to = 0xFF;
                     if (cur_row >= plen()) cur_row = 0;
                     follow = (uint8_t)(sq_play && ui_pat == sq_pat);
-                    if (sq_play && !prj.mode) sq_next = ui_pat;
+                    if (sq_play && !sq_song) sq_next = ui_pat;
                 }
             } else if (dn && bl < (int32_t)NTRK)
                 cur_trk = (uint8_t)bl;
@@ -3595,7 +3609,7 @@ static void clock_in(uint32_t st)
         ci_armed = 0;
         clk_in_ticks = 1;
         sq_tick0 = 0;
-        play_from_cursor();
+        play_from_cursor(0);
         return;
     }
     clk_in_ticks++;
@@ -3781,7 +3795,7 @@ static void app_step(void)
         ui_pat = sq_pat;                        /* playing: the screen follows (until the pattern is changed by hand) */
         if (cur_row >= plen()) cur_row = 0;
     }
-    if (sq_play && follow && prj.mode && page == PG_SONG) {
+    if (sq_play && follow && sq_song && page == PG_SONG) {
         song_cur = sq_songpos;                  /* (and the pattern the knobs act on is the one playing) */
         if (song_cur < prj.song_len) ui_pat = prj.song[song_cur].pat;
     }

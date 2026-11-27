@@ -82,6 +82,10 @@ typedef struct {
 #define POOL __attribute__((section(".pool")))
 #endif
 static project_t prj POOL;
+/* (Gabare 0.9) the chain's loop: after its last entry the song goes back to this one, not to the first (an intro played
+ * once). It is the entry + 1 (0: the first, as in KAWA), in a byte the groove left free: the format stays 5, KAWA ignores it */
+#define SONG_LOOP (prj.grv.pad[0])
+static uint32_t song_loop(void) { return SONG_LOOP && SONG_LOOP <= prj.song_len ? SONG_LOOP - 1u : 0u; }
 static uint8_t prj_rx;                          /* (Gabare 0.8) a song comes over USB (kawa_sysex.c PRJ WRITE): prj is
                                                  * half written, the panel leaves it alone until it is whole */
 
@@ -124,6 +128,10 @@ static volatile uint8_t sq_goto = 0xFF;         /* main: the entry to go to at t
                                                  * was deleted); the ISR takes it */
 static volatile uint8_t sq_songpos, sq_rep;     /* ISR: the song position playing, and its repeat so far */
 static volatile uint8_t sq_start_pat, sq_start_pos;   /* main: where a start begins */
+static volatile uint8_t sq_pattern_only;        /* (Gabare 0.9) main: PLAY away from the CHAINE page loops the pattern on
+                                                 * screen, even in CHAINE mode */
+static volatile uint8_t sq_song;                /* (Gabare 0.9) ISR: what plays is the chain (CHAINE mode, started from
+                                                 * its page), not one pattern looping */
 static volatile uint32_t sq_rowtick;            /* ISR: counts rows played (the screen follows it) */
 static volatile uint32_t clk_ticks;             /* ISR: MIDI clock ticks due (24 a beat, as played, swing too) */
 static volatile uint8_t clk_start, clk_stop;    /* ISR: the transport started / stopped (MIDI start / stop) */

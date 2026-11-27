@@ -43,6 +43,10 @@ dans [Ce que Gabare ajoute](#ce-que-gabare-ajoute).
 | Arpège | l'effet de case ARP | en plus, un **arpégiateur au clavier** : la page ARPÈGE (**SCL** : GAMME → ARPÈGE → ARPÈGE 2 → MAGIE), qui s'écrit en REC ; ses **15 modes** (ceux de SLOOP, 0.9), son swing, sa chance, la tenue du clavier | 0.3 |
 | Effet d'une piste | AUCUN, FILT BAS, FILT HAU, PASS BND, DISTO, ECRASE, DECIME, ANNEAU, TREMOLO, WAH | en plus les **INSERT** de SLOOP : DOUCE, DURE, PLIE, FUZZ, PHASER, FLANGER, CHORUS (sur l'effet master aussi) | 0.9 |
 | MIDI en entrée | l'horloge ; les notes sur la piste du curseur, par USB | en plus la **prise MIDI IN** du FM-1, les **canaux 1 à 6 sur les pistes 1 à 6** (OPTIONS), les CC (volume, pano, effet, enveloppe, envois, glissé, sustain), Program Change, pitch bend | 0.9 |
+| Touches d'un nouveau morceau | verrouillées sur la gamme (la mineur) : une touche noire hors de la gamme joue la touche blanche à sa gauche | **libres** : chaque touche joue sa note, comme un piano ; SCL, K3 les verrouille sur la gamme | 0.9 |
+| Une case OFF | K1 vers la gauche, sous la note la plus grave | aussi K1 d'un cran vers la gauche sur une case vide | 0.9 |
+| Chaîne | après la dernière case, retour à la première | **REC** sur une case : la chaîne revient à elle (une intro jouée une fois) ; une barre rouge la marque | 0.9 |
+| PLAY en mode CHAINE | le morceau, de n'importe quelle page | le morceau depuis la page CHAINE ; depuis les autres pages, le motif affiché en boucle (un START MIDI : le morceau) | 0.9 |
 | MODE PC | — | le FM-1 en **clavier MIDI** pour Fm1Studio : PROJETS → **MODE PC** ; ses touches, boutons et encodeurs partent par USB, Gabare se tait ; **HOME tenu 2 s** pour revenir | 0.9 |
 | Accords | une note par piste | l'effet de case **ACC** : jusqu'à 4 notes ensemble, sur CARRÉ, ONDE, FM, ANALOG, PHASE, LOFI, TRIO | 0.6 |
 | Piste FM (**SON FM**) | les 12 sons FM de KAWA | en plus les **128 voix d'origine du FM-1** (0.5) et les 32 voix d'une **banque DX7** envoyée (0.3), gardée dans la flash | 0.3 |

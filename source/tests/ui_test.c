@@ -699,7 +699,7 @@ int main(void)
     fresh();
     P()->len = 32; P()->pad[0] = 1; prj.pat[1].len = 32;
     ui_pat = 1;
-    play_from_cursor();
+    play_from_cursor(1);
     CHECK(sq_start_pat == 0, "15. PLAY with the cursor on a second half starts the pair (%u)", sq_start_pat);
     fresh();
     set_page(PG_SEND);
@@ -846,6 +846,78 @@ int main(void)
     CHECK(P()->live[2] == 0, "20. again: cleared (%u)", P()->live[2]);
     tap(BTN_FX);
     CHECK(page == PG_TRACK, "20. FX: back (%u)", page);
+
+    /* 21. (Gabare 0.9) a new song's keys are free: each black key plays its own note, a semitone above the white key on
+     * its left; the LOCK (SCALE, K3) brings them back into the scale (A minor: F# plays F, as before) */
+    fresh();
+    {
+        uint32_t t, k, n0 = 0, same = 0;
+        uint8_t fx, fxv;
+        for (t = 0; t < NTRK && !IS_TONAL(t); t++) {}
+        CHECK(t < NTRK && !prj.lock, "21. a new song: lock %u, tonal track %u", prj.lock, t);
+        for (k = 0; k < 13u; k++) {
+            uint32_t n = key_to_note(t, k, &fx, &fxv);
+            if (k && n != n0 + 1u) same++;
+            n0 = n;
+        }
+        CHECK(same == 0, "21. free: %u keys out of the chromatic row", same);
+        prj.lock = 1;
+        CHECK(key_to_note(t, 1, &fx, &fxv) == key_to_note(t, 0, &fx, &fxv), "21. locked: F# plays F");
+        prj.lock = 0;
+    }
+
+    /* 22. (Gabare 0.9) K1 on an empty cell: a step left is OFF, another one empty again; right from either, the note */
+    fresh();
+    {
+        cell_t *c = &P()->c[cur_row][trk()];
+        uint32_t was = c->note;
+        knob(0, -1);
+        CHECK(was == NOTE_NONE && c->note == NOTE_OFF, "22. empty, K1 left: OFF (%u)", c->note);
+        knob(0, -1);
+        CHECK(c->note == NOTE_NONE, "22. OFF, K1 left: empty (%u)", c->note);
+        knob(0, -1); knob(0, 1);
+        CHECK(c->note == brush_note[trk()] && c->note != NOTE_OFF, "22. OFF, K1 right: the note (%u)", c->note);
+    }
+
+    /* 23. (Gabare 0.9) REC on the chain marks the entry the song loops back to; again: back to the first; REC elsewhere
+     * still arms the recording */
+    fresh();
+    prj.song[1].pat = 1; prj.song[1].rep = 1; prj.song[2].pat = 2; prj.song[2].rep = 1;
+    prj.song_len = 3;
+    set_page(PG_SONG);
+    song_cur = 1;
+    tap(BTN_REC);
+    CHECK(SONG_LOOP == 2u && !rec, "23. REC on the chain's 2nd entry: loop %u, rec %u", SONG_LOOP, rec);
+    tap(BTN_REC);
+    CHECK(SONG_LOOP == 0u && !rec, "23. REC again: loop %u", SONG_LOOP);
+    set_page(PG_TRACK);
+    tap(BTN_REC);
+    CHECK(rec == 1u, "23. REC on the tracks: recording (%u)", rec);
+    tap(BTN_REC);
+
+    /* 24. (Gabare 0.9) PLAY on the tracks loops the pattern on screen, even in CHAINE mode; PLAY on the CHAINE page plays
+     * the chain */
+    fresh();
+    {
+        uint32_t b, other = 0, seen1 = 0;
+        prj.pat[0].len = 4; prj.pat[1].len = 4;
+        prj.song[0].pat = 0; prj.song[0].rep = 1; prj.song[1].pat = 1; prj.song[1].rep = 1;
+        prj.song_len = 2;
+        prj.mode = 1;
+        ui_pat = 1;
+        tap(BTN_PLAY);
+        for (b = 0; b < 1500u; b++) { block(); if (sq_play && sq_pat != 1u) other++; }
+        CHECK(sq_play && !sq_song && other == 0, "24. PLAY on the tracks: pattern 2 only (%u blocks elsewhere, song %u)", other, sq_song);
+        tap(BTN_PLAY);
+        block();
+        set_page(PG_SONG);
+        song_cur = 0;
+        tap(BTN_PLAY);
+        for (b = 0; b < 1500u; b++) { block(); if (sq_play && sq_pat == 1u) seen1++; }
+        CHECK(sq_song && seen1 > 0, "24. PLAY on the CHAINE page: the chain (song %u, pattern 2 for %u blocks)", sq_song, seen1);
+        tap(BTN_PLAY);
+        block();
+    }
 
     printf("ui_test: %s\n", fails ? "FAILED" : "passed");
     return fails != 0;

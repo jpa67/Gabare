@@ -108,7 +108,7 @@ footer a, .card a { color: var(--river); }
     <tr><td><span class="k">EDIT</span></td><td>SON de la piste</td><td>SON 2, OPÉRATEUR…, EFFET, TABLE</td></tr>
     <tr><td><span class="k">ENV</span></td><td>ENVELOPPE</td><td>MIX</td></tr>
     <tr><td><span class="k">LFO</span></td><td>LFO</td><td>MODULATION</td></tr>
-    <tr><td><span class="k">SCL</span></td><td>GAMME</td><td><span class="tag">ARPÈGE</span>, puis MAGIE, puis les pistes</td></tr>
+    <tr><td><span class="k">SCL</span></td><td>GAMME (K3 : le verrou, libre par défaut)</td><td><span class="tag">ARPÈGE</span>, puis MAGIE, puis les pistes</td></tr>
     <tr><td><span class="k">GLO</span></td><td>CHAINE</td><td>GROOVE, puis OPTIONS</td></tr>
     <tr><td><span class="k">FX</span></td><td>ENVOIS</td><td>LIVE ; tenu : LIVE tant que tenu</td></tr>
     <tr><td><span class="k">SAVE</span></td><td>PROJETS (dont <b>MODE PC</b> : le FM-1 en clavier pour Fm1Studio ; <span class="k">HOME</span> tenu 2 s pour revenir)</td><td>tenu : les outils</td></tr>
@@ -124,7 +124,7 @@ footer a, .card a { color: var(--river); }
     <li><span class="k">REC</span> (curseur rouge), puis joue les touches : chaque note s'écrit à la ligne du curseur.</li>
     <li><span class="k">REC</span> tenu + <span class="k">SELECT</span> : de combien de lignes le curseur saute (2 : croches, 4 : noires).</li>
     <li>Retoucher une case : <span class="k">SELECT</span> la ligne, puis <span class="k k1">K1</span> la note, <span class="k k2">K2</span> le volume, <span class="k k3">K3</span> l'effet, <span class="k k4">K4</span> sa valeur.</li>
-    <li><span class="k">ARP</span> efface la case ; une case <b>OFF</b> arrête la note d'avant.</li>
+    <li><span class="k">ARP</span> efface la case ; une case <b>OFF</b> arrête la note d'avant : <span class="k k1">K1</span> d'un cran vers la gauche sur une case vide.</li>
     <li><span class="k">ARP</span> tenu + <span class="k">SELECT</span> : insère / ôte une ligne de la piste ; + <span class="k">ALGORITHM</span> : du motif entier.</li>
   </ol>
   <p class="note">Batterie : <span class="k">SEQ</span>, les 16 touches blanches sont les pas ; <span class="k k1">K1</span> la percussion ; un pas tenu + <span class="k">ARP</span> l'efface ; <span class="k">OCT−</span>/<span class="k">OCT+</span> : 16, 32 ou 64 pas.</p>
@@ -177,7 +177,8 @@ footer a, .card a { color: var(--river); }
     <li>Sur le « + » au bout : une touche blanche ajoute ce motif (touche 1 : P01…). <span class="k">OCT+</span> copie la case, <span class="k">OCT−</span> l'enlève.</li>
     <li><span class="k k3">K3</span> : répétitions ×1 à ×16 ; <span class="k k1">K1</span> tempo, <span class="k k2">K2</span> swing, <span class="k k4">K4</span> longueur du motif.</li>
     <li><span class="k">ARP</span> : BOUCLE (le motif affiché) ou <b>CHAINE</b> (le morceau).</li>
-    <li><b>Jouer le morceau</b> : mode CHAINE, curseur sur la première case, <span class="k">PLAY</span>.</li>
+    <li><span class="k">REC</span> sur une case : après la dernière, la chaîne <b>revient ici</b> au lieu de la première (une intro jouée une fois) ; une barre rouge la marque. <span class="k">REC</span> encore : retour à la première.</li>
+    <li><b>Jouer le morceau</b> : mode CHAINE, curseur sur la première case, <span class="k">PLAY</span> <b>sur la page CHAINE</b>. Sur les autres pages, <span class="k">PLAY</span> joue en boucle le motif affiché ; le départ MIDI (START) joue le morceau.</li>
   </ul>
 </section>
 
