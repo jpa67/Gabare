@@ -11,10 +11,13 @@
  *   screen              240 x 240, lcd_fill, draw_text_box with FONT_S (16 px) / FONT_L (32 px) (gfx.c)
  *   settings            one 4 KiB flash sector with a CRC (settings_load / settings_save)
  *   crash screen        the PC of a fault, then a reboot
+ *   (Gabare 0.10) the second core   started at power-on (hal/fm1_cpu1.h, felucca-bsp, MPL-2.0); the app hands it work
+ *                       with C1_RUN / C1_WAIT (KAWA: some of the tracks of each chunk, kawa_seq.c)
  *
  * The app (dinghy.c) includes this file first and supplies:
  *   static void app_audio(int32_t *out, uint32_t n)   audio ISR: n stereo frames, L R L R, Q15 (+-32767), out is zero
  *   static void app_main(void)                        never returns; calls platform_poll() often (every few ms)
+ *   static int app_cpu2(void)                         (0.10) at power-on, before app_main: 1 = start the second core
  */
 /* the panel by name: buttons (fm1_in.buttons, fm1_input_edges, fm1_led_key: bit / id), the encoders
  * (fm1_enc_take); the 27 note keys are fm1_in.notes bit 0 (F3) .. 26 (G5), LED id 14 + key */
@@ -29,10 +32,19 @@ enum { ENC_SELECT = 0, ENC_ALGORITHM = 1, ENC_KNOB1 = 2, ENC_KNOB2 = 3, ENC_KNOB
 #include "../../tests/host.c"                  /* on a computer: a fake FM-1 (tests/host.c) */
 #else
 #include <stdint.h>
+#define FM1_CPU1 1                              /* (Gabare 0.10) the second core is built in: fm1_irq.h hands its faults to */
+#define FM1_CPU1_FALLBACK 1                     /* fm1_cpu1.h; a misread, a fault or a late job retires it (one core until
+                                                 * power-off, the app told: fm1_cpu1_gave_up), never a restart, as Felucca */
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_irq.h"
 #include "fm1_guard.h"
+#include "fm1_cpu1.h"
+#define C1_ON() fm1_cpu1_on                     /* a second core is answering */
+#define C1_RUN(fn, arg) fm1_cpu1_run(fn, arg)   /* hand it fn(arg): 1 = taken */
+static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }   /* (its retirement out of the ISR's way) */
+#define C1_WAIT() c1_wait()                     /* wait for it: 0 = done, else do its part yourself */
+#define C1_GAVE_UP() fm1_cpu1_gave_up           /* why it stopped (a misread, a fault, no answer...), 0 = it did not */
 #include "fm1_input.h"
 #include "fm1_timer.h"
 #include "fm1_lcd_hw.h"
@@ -73,7 +85,7 @@ static volatile uint32_t fm1_ms;                /* milliseconds since power-on (
 
 /* ---- flash: read anywhere; erase / program only the update's staging area and the settings sector */
 #define SETTINGS_AT 0x000FC000u                 /* one 4 KiB sector of Felucca's globals area */
-#ifndef STORE_LO                                /* the app's own store (KAWA: 4 project slots, then 4 user samples) */
+#ifndef STORE_LO                                /* the app's own store ((Gabare 0.12) 8 project slots, the DX7 bank) */
 #define STORE_LO 0x00097000u
 #define STORE_HI 0x000E0000u
 #endif
@@ -128,16 +140,21 @@ static int ota_prog(uint32_t off, const void *p, uint32_t n)
     return fl_write(off, p, n);
 }
 static int ota_fread(uint32_t off, void *p, uint32_t n) { return st_read(off, p, n); }
-static void ota_show(uint32_t step, int32_t code)
+#include "upd_screen.c"
+static void ota_show(uint32_t step, int32_t code)   /* ((Gabare 0.12) upd_screen.c's screen, its step in French and English */
 {
-    static const char *const STEP[] = {"", "PACKAGE", "CHECK HEAD", "LOADER", "CONFIRM", "RESTART"};
+    static const char *const FR[] = {"", "LECTURE DU PAQUET", "VERIFICATION", "PREPARATION", "CONFIRMATION", "REDEMARRAGE"};
+    static const char *const EN[] = {"", "READING THE PACKAGE", "CHECKING", "PREPARING", "CONFIRMING", "RESTARTING"};
     if (recovery_active) return;
-    lcd_fill(0, 0, 240, 240, C_BLACK);
-    draw_text_box(0, 92, 240, &FONT_S, "UPDATE", C_WHITE, 1);
-    if (step < 9u)
-        draw_text_box(0, 124, 240, &FONT_S, STEP[step < 6u ? step : 0], C_WHITE, 1);
-    else
-        draw_text_box(0, 124, 240, &FONT_S, code == 1 ? "DRY RUN OK" : "FAILED", C_WHITE, 1);
+    if (step < 6u) {
+        upd_frame(FR[step], EN[step]);
+        if (step == 5u) {                       /* (the loader starts: the panel goes dark while it wakes it again) */
+            draw_text_box(0, 146, 240, &FONT_S, "L'ECRAN S'ETEINT UN INSTANT", C_WHITE, 1);
+            draw_text_box(0, 164, 240, &FONT_S, "THE SCREEN GOES DARK A MOMENT", UPD_SOFT, 1);
+        }
+    } else {
+        upd_frame(code == 1 ? "ESSAI REUSSI" : "ECHEC : A RELANCER", code == 1 ? "DRY RUN OK" : "FAILED: TRY AGAIN");
+    }
 }
 static void ota_commit(const uint8_t *parm)
 {
@@ -245,6 +262,7 @@ static void app_audio(int32_t *out, uint32_t n);
 static void app_main(void);
 static int app_sysex(const uint8_t *p, uint32_t n);   /* a SysEx frame for the app (1: taken) */
 static void app_poll(void);                      /* the app's own duties, as often as the poll (KAWA: the MIDI clock) */
+static int app_cpu2(void);                       /* (0.10) at power-on: 1 = start the second core */
 
 void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) */
 {
@@ -336,6 +354,9 @@ void fm1_cstart(void)
     extern uint32_t _data_start[], _data_end[], _data_load[], _bss_start[], _bss_end[];
     extern uint32_t _pool_start[], _pool_end[], _rt_start[], _rt_end[], _rt_load[];
     uint32_t *s, *d, p3, boot_mode;
+    fm1_cpu1_stop();                            /* (0.10, after Jangada, X0X): a second core still running from before this
+                                                 * reset (a watchdog, a fault, another firmware) would read the RAM cleared
+                                                 * below */
     fm1_time_init();
     fm1_reset_reason();
     p3 = fm1_boot.p3_rst;
@@ -361,6 +382,11 @@ void fm1_cstart(void)
     lcd_fill(0, 0, 240, 240, C_BLACK);
     fm1_input_init();
     fm1_adc_init();
+    if (boot_mode == BOOT_NORMAL && !bootguard.failed && app_cpu2())
+        fm1_cpu1_start();                       /* (0.10) the second core, at power-on, before the audio and the timers
+                                                 * (started later it never reaches its entry: Melodee's, X0X's finding),
+                                                 * interrupts off. Not after a crash at the last boot, nor if the app's
+                                                 * settings say one core: then, or if it does not answer, one core */
     fm1_audio_init(abuf, HALF_WORDS, isr_alnk0, 3);   /* (abuf is zero: .bss) */
     usb_start();
 #if FELUCCA_UART

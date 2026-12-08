@@ -106,7 +106,8 @@ static void fx_block(uint32_t on)
         if (IS_TONAL(t)) mel |= (uint8_t)(1u << t);
         else beat |= (uint8_t)(1u << t);
     }
-    lv_mute = (uint8_t)(prj.mute | live_mute | (on >> LF_NOMEL & 1u ? mel : 0u) | (on >> LF_NOBEAT & 1u ? beat : 0u));
+    lv_mute = (uint8_t)(prj.scn_mute[(sq_play ? sq_pat : scn_shown) % NPAT] | live_mute |   /* ((Gabare 0.11) the scene's) */
+                        (on >> LF_NOMEL & 1u ? mel : 0u) | (on >> LF_NOBEAT & 1u ? beat : 0u));
     if (newb) {                                 /* a new buffer effect: the lowest new one takes over */
         uint32_t id = 0;
         while (!(newb >> id & 1u))

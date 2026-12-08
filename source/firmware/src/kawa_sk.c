@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* (Fm1Studio) Skiff's synth engines on KAWA's tracks.
  *
- * Skiff (illuminus5, 2.5, on Felucca by Leo Kuroshita, Hugelton Instruments) has engines KAWA has not: ANALOG, PHASE,
+ * Skiff (illuminus5, 2.5; (Gabare 0.12) ANALOG and TRIO from 2.7, on Felucca by Leo Kuroshita, Hugelton Instruments) has engines KAWA has not: ANALOG, PHASE,
  * LOFI, VOICE, TRIO, WHEEL, PHYS; (Gabare) and JIANT's STRING and ADD (skiff/eng_string.c, eng_add.c). Their code is copied unchanged in skiff/ (with what they need of Skiff's core.h and
  * its generated tables) and built here, inside a block that renames or puts aside what KAWA also defines
  * (kawa_sk_names.h, tools/gen_sk_names.py). GRAIN is left out: it plays Skiff's samples, which this firmware does not
@@ -42,6 +42,10 @@ static uint32_t sk_rng(void)
     return sk_rng_state;
 }
 #define rng sk_rng
+#define FELUCCA_CPU2 1                          /* ((Gabare 0.10) the engines' hooks for two cores, as Skiff 1.3's: what */
+#define C1_NP NTRK                              /* a track's render writes that tracks shared, one copy a track (FORMANT's */
+#define C1_PI(t) ((uint32_t)((t) - sk_trk) % C1_NP)   /* breath, PHYS's reseed, PHASE's FOLD lines), on one core too:
+                                                 * the same sound either way (kawa_seq.c render_tracks) */
 #include "skiff/dsp.c"
 #include "skiff/eng_analog.c"
 #include "skiff/eng_phase.c"
@@ -71,6 +75,9 @@ typedef union {
 #undef NPART
 #undef NHEAVY
 #undef rng
+#undef FELUCCA_CPU2
+#undef C1_NP
+#undef C1_PI
 #define SK_UNDO_NAMES
 #include "kawa_sk_names.h"
 #undef SK_UNDO_NAMES
@@ -118,12 +125,16 @@ static void sk_knobs(uint32_t t)
 }
 
 /* a new note: the engine's voice starts again (its phases, its filter: Skiff's note_on); (Gabare) an ACC chord of nch
- * notes (off: their semitones over the note, off[0] 0): one voice each on the light engines */
-static void sk_note_on(uint32_t t, uint32_t note, uint32_t vol, uint32_t nch, const int8_t *off)
+ * notes (off: their semitones over the note, off[0] 0): one voice each on the light engines. ((Gabare 0.12) live: the
+ * track still sounds (KAWA's envelope): its voices keep their phases and the states their engine marks, .keep) */
+static void sk_note_on(uint32_t t, uint32_t note, uint32_t vol, uint32_t nch, const int8_t *off, int live)
 {
     track_t *k = &sk_trk[t];
     uint32_t e = prj.snd[t].engine, j;
     uint32_t nv = SK_CHORD[(e - E_SK0) % SK_N] && nch > 1u ? (nch < CHORD_MAX ? nch : CHORD_MAX) : 1u;
+    uint32_t ph0, ph1, ph2;
+    int32_t s0, s1, s4, s5, s6, s7;
+    int sounding;
     if (sk_eng[t] != e) {                       /* another engine: its memory from zero, as Skiff's engine switch */
         memset(&sk_mem[t], 0, sizeof sk_mem[t]);
         memset(k->v, 0, sizeof k->v);
@@ -140,6 +151,9 @@ static void sk_note_on(uint32_t t, uint32_t note, uint32_t vol, uint32_t nch, co
             continue;
         }
         n = n < 0 ? 0 : n > 127 ? 127 : n;
+        sounding = live && v->active;
+        ph0 = v->ph[0]; ph1 = v->ph[1]; ph2 = v->ph[2];
+        s0 = v->s[0]; s1 = v->s[1]; s4 = v->s[4]; s5 = v->s[5]; s6 = v->s[6]; s7 = v->s[7];
         v->note = (uint8_t)n;
         v->vel = (uint8_t)(vol * 8u + 7u);
         v->gate = 1;
@@ -149,6 +163,16 @@ static void sk_note_on(uint32_t t, uint32_t note, uint32_t vol, uint32_t nch, co
         v->pitch16 = v->pitch_cur = n << 4;
         if (sk_engine(e)->note_on)
             sk_engine(e)->note_on(k, v);
+        if (sounding && !sk_engine(e)->sampled) {   /* (Gabare 0.12) a retrigger keeps the phases and the filter states */
+            uint32_t keep = sk_engine(e)->keep;     /* (resetting them clicks), as Skiff's voice_start (voice.c) */
+            v->ph[0] = ph0; v->ph[1] = ph1; v->ph[2] = ph2;
+            if (keep & 0x01u) v->s[0] = s0;
+            if (keep & 0x02u) v->s[1] = s1;
+            if (keep & 0x10u) v->s[4] = s4;
+            if (keep & 0x20u) v->s[5] = s5;
+            if (keep & 0x40u) v->s[6] = s6;
+            if (keep & 0x80u) v->s[7] = s7;
+        }
     }
     sk_nv[t] = (uint8_t)nv;
 }

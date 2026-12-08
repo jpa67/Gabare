@@ -187,8 +187,9 @@ int main(int argc, char **argv)
     logical_len = n - 20;
     free(raw);
     printf("  package identity %s\n", pkg_id);
-    bad += check("package identity is KAWA's (FM-1_95N, FM-1_96N)",
-                 strlen(pkg_id) == 8 && (!strncmp(pkg_id, "FM-1_95", 7) || !strncmp(pkg_id, "FM-1_96", 7)) &&
+    bad += check("package identity is Gabare's or KAWA's (FM-1_94N..96N)",   /* ((Gabare 0.12) Gabare's: FM-1_947 */
+                 strlen(pkg_id) == 8 && (!strncmp(pkg_id, "FM-1_94", 7) || !strncmp(pkg_id, "FM-1_95", 7) ||
+                                         !strncmp(pkg_id, "FM-1_96", 7)) &&
                  pkg_id[7] >= '0' && pkg_id[7] <= '9');
 
     /* handshake outside a session */

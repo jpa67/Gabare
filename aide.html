@@ -108,7 +108,7 @@ footer a, .card a { color: var(--river); }
     <tr><td><span class="k">EDIT</span></td><td>SON de la piste</td><td>SON 2, OPÉRATEUR…, EFFET, TABLE</td></tr>
     <tr><td><span class="k">ENV</span></td><td>ENVELOPPE</td><td>MIX</td></tr>
     <tr><td><span class="k">LFO</span></td><td>LFO</td><td>MODULATION</td></tr>
-    <tr><td><span class="k">SCL</span></td><td>GAMME (K3 : le verrou, libre par défaut)</td><td><span class="tag">ARPÈGE</span>, puis MAGIE, puis les pistes</td></tr>
+    <tr><td><span class="k">SCL</span></td><td>GAMME (K3 : le verrou, libre par défaut)</td><td><span class="tag">ARPÈGE</span>, ARPÈGE 2, MAGIE, puis les pistes</td></tr>
     <tr><td><span class="k">GLO</span></td><td>CHAINE</td><td>GROOVE, puis OPTIONS</td></tr>
     <tr><td><span class="k">FX</span></td><td>ENVOIS</td><td>LIVE ; tenu : LIVE tant que tenu</td></tr>
     <tr><td><span class="k">SAVE</span></td><td>PROJETS (dont <b>MODE PC</b> : le FM-1 en clavier pour Fm1Studio ; <span class="k">HOME</span> tenu 2 s pour revenir)</td><td>tenu : les outils</td></tr>
@@ -196,12 +196,35 @@ footer a, .card a { color: var(--river); }
 <section class="card">
   <h2>Sauver</h2>
   <ul>
-    <li><span class="k">SAVE</span>, SAUVER ou SAUVER SOUS…, <span class="k">OCT+</span> ; <span class="k">SELECT</span> l'emplacement.</li>
+    <li><span class="k">SAVE</span>, SAUVER ou SAUVER SOUS…, <span class="k">OCT+</span> ; <span class="k">SELECT</span> ou une touche blanche 1 à 7 : l'emplacement.</li>
     <li>Le nom : <span class="k">SELECT</span> la lettre, <span class="k k1">K1</span> la change, <span class="k k2">K2</span> un nom au hasard.</li>
     <li>Ensuite : <span class="k">SAVE</span> puis <span class="k">OCT+</span> resauve au même endroit.</li>
     <li>Nouveau morceau : <span class="k">SAVE</span>, NOUVEAU MORCEAU, <span class="k">OCT+</span>.</li>
   </ul>
-  <p class="note">Gabare sauve tout seul dans l'emplacement AUTO quand rien ne joue.</p>
+  <p class="note">Sept emplacements (0.12), plus AUTO, où Gabare sauve tout seul quand rien ne joue.</p>
+</section>
+
+<section class="card new">
+  <h2>Les scènes <small>GABARE 0.11</small></h2>
+  <ul>
+    <li>Page PISTES, curseur sur une piste : <span class="k">ARP</span> tenu + <span class="k">PRESETS</span>. La colonne joue celle d'un autre motif (ceux où cette piste n'est pas vide), jusqu'à revenir à <b>SA COLONNE</b>.</li>
+    <li>L'en-tête de la piste : <b>∞ 03</b> en or, elle joue la colonne du motif 03 ; <b>∞</b> seul, ce motif prête la sienne.</li>
+    <li>Une case changée dans une colonne partagée change dans tous les motifs qui la jouent ; annuler aussi.</li>
+    <li>MIX, touches noires : muet dans le motif affiché seulement ; <span class="k">ARP</span> + noire : solo. En lecture, chaque motif garde ses muets.</li>
+  </ul>
+  <p class="note">Un morceau sauvé en 0.11 ou après ne se lit plus sous KAWA ni sous Gabare 0.10 : garde-le dans Fm1Studio avant d'y revenir.</p>
+</section>
+
+<section class="card new">
+  <h2>OPTIONS et les deux cœurs <small>GABARE 0.10</small></h2>
+  <ul>
+    <li>Y aller : <span class="k">GLO</span> trois fois (CHAINE, GROOVE, OPTIONS), ou <span class="k">SAVE</span> tenu, OPTIONS.</li>
+    <li>En bas : <b>2 COEURS</b> en vert (le second cœur rend une partie des pistes), <b>1 COEUR</b> en gris (éteint), en rouge s'il a été arrêté après un problème.</li>
+    <li>Dessous : <b>CPU</b> (la charge du moment) et <b>MAX</b> (la plus haute depuis l'allumage). Au-delà de 70 %, le régulateur allège le son (<b>ECO</b>).</li>
+    <li><span class="k">ARP</span> tenu + <span class="k">PRESETS</span> : à gauche 1 cœur, à droite 2 cœurs (tout de suite si le FM-1 a démarré sur deux cœurs, sinon au prochain allumage). Le choix est gardé.</li>
+    <li><span class="k">ALGORITHM</span> : le métronome ; <span class="k">PRESETS</span> : son volume.</li>
+  </ul>
+  <p class="note">Le son est le même à l'octet près sur un ou deux cœurs ; deux cœurs laissent plus de marge (un morceau avec deux PHYS : 74 % → 53 %).</p>
 </section>
 
 <section class="card new">

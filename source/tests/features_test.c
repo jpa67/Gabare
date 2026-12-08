@@ -248,7 +248,7 @@ int main(void)
         block();
         CHECK(tk[2].note == 60u && tk[2].gate, "7b. channel 3: track 3 plays note %u (gate %u)", tk[2].note, tk[2].gate);
         CHECK(prj.snd[2].p[P_VOL] == 0, "7b. CC 7 on channel 3: volume %d", prj.snd[2].p[P_VOL]);
-        CHECK(prj.snd[2].preset != pr && PRESETS[prj.snd[2].preset].engine == ENG(2), "7b. program change: sound %u", prj.snd[2].preset);
+        CHECK(prj.snd[2].preset != pr && PRESETS[snd_preset(2)].engine == ENG(2), "7b. program change: sound %u", prj.snd[2].preset);
         host_midi_in[hmi_w++ % 64u] = 0xB2u | 64u << 8;                /* the pedal up: the note goes */
         midi_in();
         block();
@@ -396,7 +396,7 @@ int main(void)
         nd = last_reply(d, sizeof d);
         CHECK(nd >= 27u && d[26] == 1u, "10. INFO on a known chip: %u bytes, byte 26 = %u (want 27, 1)", nd, nd > 26u ? d[26] : 0u);
         kw_flash_known = 0;
-        memset(kw_flash + (DX_AT - USR_AT), 0x5A, 0x1000u);
+        memset(kw_flash, 0x5A, 0x1000u);
         kw_handle(KW_INFO, 0, 0);
         nd = last_reply(d, sizeof d);
         CHECK(nd >= 27u && d[26] == 0u, "10. INFO on an unknown chip: byte 26 = %u (want 0)", nd > 26u ? d[26] : 9u);
@@ -406,7 +406,7 @@ int main(void)
         kw_handle(KW_DXBEGIN, SLOT0, 1);
         last_reply(d, sizeof d);
         CHECK(d[0] == KW_EFLASH, "10. DX BEGIN on an unknown chip: rc %u (want 3)", d[0]);
-        CHECK(kw_flash[DX_AT - USR_AT] == 0x5Au && kw_flash[DX_AT - USR_AT + 0xFFFu] == 0x5Au,
+        CHECK(kw_flash[0] == 0x5Au && kw_flash[0xFFFu] == 0x5Au,
               "10. an unknown chip was written to");
         CHECK(kw_slot == 0xFFu && !audio_hold, "10. a session was left open (slot %u, hold %u)", kw_slot, audio_hold);
         kw_flash_known = 1;

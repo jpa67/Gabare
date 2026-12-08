@@ -248,7 +248,14 @@ static __attribute__((noinline)) void phase_render_f(track_t *t, voice_t *v, int
  * fold's output has none of the wave's DC, so the switch would step (up to half full scale on PLS / RING). That block
  * is rendered both ways and crossfaded, unfolded -> folded or back (going off: at the last FOLD's gain); going on, the
  * blocker starts afresh as on a note-on (its state from the last FOLD long gone). Once per switch: not the loop's cost */
+#if FELUCCA_CPU2
+/* ((Gabare 0.10) the two lines, a track's own: the two cores render tracks at once, as Skiff 1.3's FORMANT and PHYS do) */
+static int32_t pd_x[C1_NP][2][CTL];
+#define pd_xa pd_x[C1_PI(t)][0]
+#define pd_xb pd_x[C1_PI(t)][1]
+#else
 static int32_t pd_xa[CTL], pd_xb[CTL];
+#endif
 static __attribute__((noinline)) void phase_xfade(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m,
                                                   uint32_t on)
 {
@@ -277,6 +284,10 @@ static __attribute__((noinline)) void phase_xfade(track_t *t, voice_t *v, int32_
         out[i] += pd_xa[i] + (pd_xb[i] - pd_xa[i]) * k / (int32_t)n;
     }
 }
+#if FELUCCA_CPU2
+#undef pd_xa
+#undef pd_xb
+#endif
 
 static void phase_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {

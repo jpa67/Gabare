@@ -56,7 +56,7 @@ typedef struct {
     uint8_t len, on, pad[2];                    /* len 1..16 */
 } groove_t;
 #define PRJ_MAGIC 0x4157414Bu                   /* "KAWA" */
-#define PRJ_VERSION 5u
+#define PRJ_VERSION 6u                          /* ((Gabare 0.11) 6: the scenes, after the groove) */
 typedef struct {
     uint32_t magic, version;
     char name[16];
@@ -64,7 +64,7 @@ typedef struct {
     uint8_t swing, root, scale, lock, mode, song_len;   /* swing 50..75 %; mode 0 loop, 1 song */
     song_t song[NSONG];
     sound_t snd[NTRK];
-    uint8_t mute, step;
+    uint8_t mute, step;                         /* ((Gabare 0.11) mute: 0 from format 6 on, each scene has its own: scn_mute) */
     int8_t mfx[4];                              /* the master's effect: type, A, B, mix */
     uint8_t home, unsaved;                      /* the user's slot it was saved to or loaded from (0: none); changes
                                                  * not saved into it (the autosave keeps both: they come back at boot) */
@@ -73,6 +73,12 @@ typedef struct {
     table_t tbl[NTRK];                          /* (format 5 from here) */
     sedit_t sed[NTRK];
     groove_t grv;
+    /* (Gabare 0.11, format 6) the scenes: a pattern is a scene, each of its tracks plays its own column or shares it with
+     * other patterns. scn_src: the pattern that stands for the column's group (itself when alone; the group's own pattern
+     * points at itself). Every pattern of a group holds the same rows (kawa_edit.c scn_sync copies an edit to the others),
+     * so playing and drawing a pattern read its own cells as before. scn_mute: the tracks muted in this scene (a bit each) */
+    uint8_t scn_src[NPAT][NTRK];
+    uint8_t scn_mute[NPAT];
     uint32_t crc;
 } project_t;
 
@@ -120,6 +126,8 @@ static uint32_t fm_track(void)                  /* the one track that plays FM (
 static volatile uint8_t sq_play;                /* the sequencer runs (ISR) */
 static volatile uint8_t sq_req;                 /* main -> ISR: 1 start, 2 stop */
 static volatile uint8_t sq_pat, sq_row;         /* ISR: what plays now */
+static volatile uint8_t scn_shown;              /* (Gabare 0.11) main: the pattern on the screen, whose scene mutes the
+                                                 * tracks while nothing plays (playing: the one that plays, sq_pat) */
 static volatile uint8_t sq_head = 0xFF;         /* ISR: the first half of the 64-step pair whose second half plays (else 0xFF) */
 static volatile uint8_t sq_next = 0xFF;         /* main: the pattern to go to at the end of this one (loop mode) */
 static volatile int32_t sq_adj;                 /* main: song entries inserted (+1) or deleted (-1) before the one

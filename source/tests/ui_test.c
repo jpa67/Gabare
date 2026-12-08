@@ -133,12 +133,12 @@ int main(void)
     prj.snd[0].p[P_S0] = (int8_t)(prj.snd[0].p[P_S0] ^ 1);   /* edited */
     CHECK(!sound_is_preset(0), "3. the sound is edited");
     enc(ENC_PRESETS, 1);
-    CHECK(prj.snd[0].preset == k && !sound_is_preset(0) && pre_cand != 0xFF, "3. an edited sound: PRESETS only shows the next factory sound (candidate %u)", pre_cand);
+    CHECK(prj.snd[0].preset == k && !sound_is_preset(0) && pre_cand != PRE_NONE, "3. an edited sound: PRESETS only shows the next factory sound (candidate %u)", pre_cand);
     n = pre_cand;
     enc(ENC_PRESETS, 1);
     CHECK(pre_cand != n && prj.snd[0].preset == k && !sound_is_preset(0), "3. ... and goes on browsing without touching the sound");
     tap(BTN_OCT_UP);
-    CHECK(pre_cand == 0xFF && sound_is_preset(0) && prj.snd[0].preset != k, "3. OCT+ loads the factory sound shown");
+    CHECK(pre_cand == PRE_NONE && sound_is_preset(0) && prj.snd[0].preset != k, "3. OCT+ loads the factory sound shown");
     k = (uint32_t)undo_pop();
     CHECK(k == 0x100u && !sound_is_preset(0) && prj.snd[0].p[P_S0] != 0xFF, "3. UNDO brings the edited sound back (%x)", k);
     redo_pop();
@@ -147,21 +147,21 @@ int main(void)
     k = prj.snd[0].preset;
     enc(ENC_PRESETS, -1);                       /* shows */
     tap(BTN_OCT_DOWN);
-    CHECK(pre_cand == 0xFF && prj.snd[0].preset == k && !sound_is_preset(0), "3. OCT- keeps the sound");
+    CHECK(pre_cand == PRE_NONE && prj.snd[0].preset == k && !sound_is_preset(0), "3. OCT- keeps the sound");
     enc(ENC_PRESETS, -1);
     knob(0, 1);                                 /* a knob drops what is shown */
-    CHECK(pre_cand == 0xFF, "3. a knob drops the factory sound shown");
+    CHECK(pre_cand == PRE_NONE, "3. a knob drops the factory sound shown");
     enc(ENC_PRESETS, -1);
     fm1_ms += 9000u;
     ui_tick();
-    CHECK(pre_cand == 0xFF, "3. after 8 s it is dropped");
+    CHECK(pre_cand == PRE_NONE, "3. after 8 s it is dropped");
     enc(ENC_PRESETS, -1);
     tap(BTN_ENV);
-    CHECK(pre_cand == 0xFF || page != PG_SOUND, "3. leaving the page drops it");
+    CHECK(pre_cand == PRE_NONE || page != PG_SOUND, "3. leaving the page drops it");
     ui_tick();
-    CHECK(pre_cand == 0xFF, "3. (and it is gone)");
+    CHECK(pre_cand == PRE_NONE, "3. (and it is gone)");
     tap(BTN_EDIT);
-    sound_preset(0, prj.snd[0].preset);
+    sound_preset(0, snd_preset(0));
     tap(BTN_ENV);                               /* ENV: no sound change */
     k = prj.snd[0].preset;
     enc(ENC_PRESETS, 1);
@@ -741,11 +741,11 @@ int main(void)
         prj.snd[2].engine = E_XNOISE; prj.snd[2].p[P_S0] = 1;
         prj.snd[3].engine = E_XSAMPLE; prj.snd[3].preset = 200;
         prj_sanitize();
-        CHECK(prj.snd[1].engine == E_NOISE && !strcmp(PRESETS[prj.snd[1].preset].name[0], "CHARLEY") &&
+        CHECK(prj.snd[1].engine == E_NOISE && !strcmp(PRESETS[snd_preset(1)].name[0], "CHARLEY") &&
               prj.snd[1].p[P_ATT] == 3 && prj.snd[1].p[P_REL] == 9, "17. BRUIT -> NOISE CHARLEY (%u, %s)",
-              prj.snd[1].engine, PRESETS[prj.snd[1].preset % NPRESET].name[0]);
-        CHECK(prj.snd[2].engine == E_NOISE && !strcmp(PRESETS[prj.snd[2].preset].name[0], "METAL"), "17. BRUIT metal -> NOISE METAL");
-        CHECK(prj.snd[3].engine == E_KIT && PRESETS[prj.snd[3].preset].engine == E_KIT, "17. SAMPLE -> KIT");
+              prj.snd[1].engine, PRESETS[snd_preset(1)].name[0]);
+        CHECK(prj.snd[2].engine == E_NOISE && !strcmp(PRESETS[snd_preset(2)].name[0], "METAL"), "17. BRUIT metal -> NOISE METAL");
+        CHECK(prj.snd[3].engine == E_KIT && PRESETS[snd_preset(3)].engine == E_KIT, "17. SAMPLE -> KIT");
     }
 
     /* 18. the demo shows its last pattern (7/7), but the first PLAY still starts the song at its first one;
@@ -918,6 +918,107 @@ int main(void)
         tap(BTN_PLAY);
         block();
     }
+
+    {   /* 25. (Gabare 0.10) ARP + PRESETS on OPTIONS: one core (at once) or two (kept for the next start); PRESETS alone
+         * still the click's volume; the setting's byte after 0.9's 13 (older settings: two cores) */
+        uint32_t mv;
+        fresh();
+        set_page(PG_OPT);
+        set.one_core = 0;
+        c1_off = 0;
+        mv = set.mvol;
+        button_down(BTN_ARP);
+        enc(ENC_PRESETS, -1);
+        button_up(BTN_ARP);
+        CHECK(set.one_core == 1u && c1_off == 1u && set.mvol == mv && page == PG_OPT,
+              "25. ARP + PRESETS left: one core (%u, off %u, click %u)", set.one_core, c1_off, set.mvol);
+        button_down(BTN_ARP);
+        enc(ENC_PRESETS, 1);
+        button_up(BTN_ARP);
+        CHECK(set.one_core == 0u && c1_off == 0u, "25. ARP + PRESETS right: two cores (%u, off %u)", set.one_core, c1_off);
+        enc(ENC_PRESETS, 1);
+        CHECK(set.one_core == 0u && set.mvol == (mv < 2u ? mv + 1u : 2u), "25. PRESETS alone: the click's volume");
+        CHECK(sizeof set == 14u && (uint8_t *)&set.one_core - (uint8_t *)&set == 13, "25. one_core after 0.9's 13 bytes");
+    }
+
+    {   /* 26. (Gabare 0.11) the scenes: ARP + PRESETS on the tracks gives pattern 3's track 5 the column of pattern 1's; a note
+         * written in either is in both (after the main loop's scn_sync), UNDO takes it back from both; turned back, the column is
+         * its own again, its rows kept, and goes its own way; the black keys of MIX mute the scene on the screen, and the
+         * scene that plays is the one heard */
+        cell_t *a, *c;
+        fresh();
+        prj.pat[0].c[0][4].note = 1; prj.pat[0].c[0][4].vol = 15;
+        prj.pat[1].c[4][4].note = 3; prj.pat[1].c[4][4].vol = 15;
+        ui_pat = 2; cur_trk = 4; cur_row = 0;
+        button_down(BTN_ARP);
+        enc(ENC_PRESETS, 1);                    /* (P04 .. P32 have nothing on track 5: P01) */
+        button_up(BTN_ARP);
+        a = &prj.pat[0].c[8][4];
+        c = &prj.pat[2].c[8][4];
+        CHECK(prj.scn_src[2][4] == 0 && prj.pat[2].c[0][4].note == 1, "26. ARP + PRESETS: track 5 plays P01's (%u)", prj.scn_src[2][4]);
+        fm1_ms += 2000;
+        cur_row = 8;
+        write_cell(ui_pat, 8, 4, 5, 12, 0, 0, 1);   /* (as a key writes it) */
+        scn_sync();                             /* (what the main loop does after the keys) */
+        CHECK(c->note && a->note == c->note, "26. a note written in P03: in P01 too (%u, %u)", c->note, a->note);
+        undo_pop();
+        scn_sync();                             /* (what the main loop does after the keys) */
+        CHECK(!c->note && !a->note && prj.scn_src[2][4] == 0, "26. UNDO: gone from both, still shared (%u, %u)", c->note, a->note);
+        ui_pat = 0;
+        fm1_ms += 2000;
+        write_cell(ui_pat, 8, 4, 6, 12, 0, 0, 1);
+        scn_sync();                             /* (what the main loop does after the keys) */
+        CHECK(c->note && a->note == c->note, "26. written in P01: in P03 too");
+        ui_pat = 2;
+        button_down(BTN_ARP);
+        enc(ENC_PRESETS, -1);                   /* (back down: P03 itself) */
+        button_up(BTN_ARP);
+        CHECK(prj.scn_src[2][4] == 2 && prj.scn_src[0][4] == 0 && c->note == a->note, "26. turned back: its own column, rows kept");
+        ui_pat = 0;
+        fm1_ms += 2000;
+        write_cell(ui_pat, 8, 4, 7, 12, 0, 0, 1);
+        scn_sync();                             /* (what the main loop does after the keys) */
+        CHECK(a->note != c->note, "26. its own: P01's edit stays in P01 (%u, %u)", a->note, c->note);
+        set_page(PG_MIX);
+        ui_pat = 2;
+        keyp(KEY_OF_BLACK[4], 1); keyp(KEY_OF_BLACK[4], 0);
+        CHECK(prj.scn_mute[2] == 1u << 4 && prj.scn_mute[0] == 0, "26. a black key on MIX: the scene's mute (%02X, %02X)",
+              prj.scn_mute[2], prj.scn_mute[0]);
+        set_page(PG_TRACK);
+        ui_pat = 2;
+        tap(BTN_PLAY);
+        block(); block();
+        CHECK(sq_play && sq_pat == 2u && (lv_mute >> 4 & 1u), "26. P03 plays: its track 5 muted (%02X)", lv_mute);
+        tap(BTN_PLAY);
+        block();
+        ui_pat = 0;
+        tap(BTN_PLAY);
+        block(); block();
+        CHECK(sq_play && sq_pat == 0u && !(lv_mute >> 4 & 1u), "26. P01 plays: its track 5 heard (%02X)", lv_mute);
+        tap(BTN_PLAY);
+        block();
+    }
+
+    /* 27. (Gabare 0.12) PROJECTS: eight slots, the white keys 1 to 7 pick them, a knob stops at the last */
+    fresh();
+    set_page(PG_PROJ);
+    pm_state = PMS_SLOT;
+    pm_act = PM_SAVEAS;
+    pm_slot = 1;
+    keyp(KEY_OF_WHITE[7], 1); keyp(KEY_OF_WHITE[7], 0);
+    CHECK(pm_slot == 7u, "27. the 8th white key: slot 7 (%u)", pm_slot);
+    keyp(KEY_OF_WHITE[0], 1); keyp(KEY_OF_WHITE[0], 0);
+    CHECK(pm_slot == 7u, "27. SAVE AS: the first white key does not pick AUTO (%u)", pm_slot);
+    pm_slot = 1;
+    knob(0, 30);
+    CHECK(pm_slot == NSLOT - 1u, "27. a knob stops at slot %u (%u)", NSLOT - 1u, pm_slot);
+    pm_act = PM_LOAD;
+    keyp(KEY_OF_WHITE[0], 1); keyp(KEY_OF_WHITE[0], 0);
+    CHECK(pm_slot == 0u, "27. LOAD: the first white key picks AUTO (%u)", pm_slot);
+    keyp(KEY_OF_WHITE[8], 1); keyp(KEY_OF_WHITE[8], 0);
+    CHECK(pm_slot == 0u, "27. no ninth slot (%u)", pm_slot);
+    pm_state = PMS_MENU;
+    set_page(PG_TRACK);
 
     printf("ui_test: %s\n", fails ? "FAILED" : "passed");
     return fails != 0;

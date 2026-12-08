@@ -419,6 +419,21 @@ static const preset_t PRESETS[] = {
     {{"DRIVE BASS", "DRIVE BASS", "DRIVE BASS"}, E_ANALOG, {0, 14, 64, 0, 62, 20, 10, 64}, {0, 8, 8, 2}, 24},
     {{"HARD SYNC", "HARD SYNC", "HARD SYNC"}, E_ANALOG, {5, 36, 96, 0, 88, 24, 12, 64}, {1, 9, 11, 4}, 16},
     {{"SUB SAW", "SUB SAW", "SUB SAW"}, E_ANALOG, {6, 0, 80, 0, 70, 22, 6, 64}, {0, 7, 13, 2}, 20},
+    /* ((Gabare 0.12) from SLOOP 2.8.5 (isod89): kept after a render check against the original; the envelope on KAWA's scale) */
+    {{"808 BOOM", "808 BOOM", "808 BOOM"}, E_ANALOG, {3, 0, 0, 0, 127, 0, 48, 0}, {0, 15, 0, 6}, 0},
+    {{"808 DIRTY", "808 DIRTY", "808 DIRTY"}, E_ANALOG, {3, 0, 0, 0, 96, 12, 118, 30}, {0, 15, 0, 5}, 0},
+    {{"808 SLIDE", "808 SLIDE", "808 SLIDE"}, E_ANALOG, {3, 0, 0, 0, 127, 0, 72, 0}, {0, 15, 0, 7}, 0},
+    {{"ACID 303", "ACID 303", "ACID 303"}, E_ANALOG, {0, 0, 0, 0, 36, 112, 44, 64}, {0, 6, 3, 2}, 52},
+    {{"PLUGG BASS", "PLUGG BASS", "PLUGG BASS"}, E_ANALOG, {2, 0, 0, 0, 92, 0, 30, 0}, {0, 14, 11, 3}, 0},
+    {{"FUNK BASS", "FUNK BASS", "FUNK BASS"}, E_ANALOG, {1, 6, 50, 0, 50, 30, 22, 64}, {0, 6, 7, 2}, 30},
+    {{"SYN BRASS", "SYN BRASS", "SYN BRASS"}, E_ANALOG, {0, 10, 64, 0, 45, 20, 16, 64}, {1, 9, 11, 3}, 34},
+    {{"SUPERSAW", "SUPERSAW", "SUPERSAW"}, E_ANALOG, {0, 14, 64, 0, 96, 12, 10, 64}, {1, 9, 13, 5}, 10},
+    {{"DARK STR", "DARK STR", "DARK STR"}, E_ANALOG, {0, 18, 64, 0, 48, 6, 0, 32}, {7, 13, 14, 12}, 0},
+    {{"PAN FLUTE", "PAN FLUTE", "PAN FLUTE"}, E_ANALOG, {2, 0, 0, 30, 70, 10, 0, 64}, {1, 9, 13, 4}, 0},
+    {{"FAT LEAD", "FAT LEAD", "FAT LEAD"}, E_ANALOG, {0, 8, 64, 0, 70, 30, 30, 64}, {1, 9, 13, 3}, 30},
+    {{"MONO BASS", "MONO BASS", "MONO BASS"}, E_ANALOG, {0, 4, 64, 0, 48, 36, 30, 64}, {0, 7, 8, 2}, 44},
+    {{"PWM LEAD", "PWM LEAD", "PWM LEAD"}, E_ANALOG, {4, 0, 0, 0, 80, 20, 10, 64}, {1, 9, 13, 3}, 0},
+    {{"SAW BASS", "SAW BASS", "SAW BASS"}, E_ANALOG, {0, 6, 64, 0, 52, 30, 40, 64}, {0, 7, 7, 2}, 30},
     {{"PD BRASS", "PD BRASS", "PD BRASS"}, E_PHASE, {0, 0, 30, 90, 0, 0, 0, 0}, {1, 9, 11, 4}, 0},
     {{"PD ORGAN", "PD ORGAN", "PD ORGAN"}, E_PHASE, {3, 0, 40, 0, 0, 0, 0, 0}, {0, 15, 15, 3}, 0},
     {{"PD STRINGS", "PD STRINGS", "PD STRINGS"}, E_PHASE, {0, 4, 50, 40, 12, 0, 0, 0}, {4, 13, 12, 9}, 0},
@@ -428,6 +443,15 @@ static const preset_t PRESETS[] = {
     {{"NEUTRINO", "NEUTRINO", "NEUTRINO"}, E_PHASE, {3, 0, 20, 70, 0, 0, 0, 0}, {0, 11, 0, 10}, 0},
     {{"PD BASS", "PD BASS", "PD BASS"}, E_PHASE, {0, 0, 50, 80, 4, 0, 60, 0}, {0, 7, 7, 2}, 0},
     {{"SOFT KEYS", "SOFT KEYS", "SOFT KEYS"}, E_PHASE, {3, 0, 30, 60, 6, 0, 0, 0}, {0, 12, 4, 7}, 0},
+    /* ((Gabare 0.12) from SLOOP 2.8.5 (isod89): kept after a render check against the original; the envelope on KAWA's scale) */
+    {{"CZ BASS", "CZ BASS", "CZ BASS"}, E_PHASE, {5, 0, 36, 70, 0, 0, 72, 0}, {0, 8, 8, 2}, 0},
+    {{"CZ LEAD", "CZ LEAD", "CZ LEAD"}, E_PHASE, {0, 0, 70, 60, 6, 0, 0, 0}, {1, 9, 13, 3}, 0},
+    {{"CZ PAD", "CZ PAD", "CZ PAD"}, E_PHASE, {1, 4, 45, 30, 14, 0, 0, 0}, {9, 13, 14, 12}, 0},
+    {{"CZ RESO", "CZ RESO", "CZ RESO"}, E_PHASE, {6, 0, 80, 90, 0, 0, 0, 0}, {0, 9, 7, 4}, 0},
+    /* ((Gabare 0.12) from JIANT a7e8ea1 (Juan Jiant): kept after a render check against the original; the envelope on KAWA's scale) */
+    {{"CZ PIANO", "CZ PIANO", "CZ PIANO"}, E_PHASE, {3, 0, 55, 85, 0, 0, 15, 0}, {0, 10, 4, 6}, 0},
+    {{"SYN BASS", "SYN BASS", "SYN BASS"}, E_PHASE, {1, 0, 50, 70, 0, 0, 60, 0}, {0, 7, 6, 2}, 0},
+    {{"VOX PAD", "VOX PAD", "VOX PAD"}, E_PHASE, {5, 4, 35, 30, 10, 0, 0, 0}, {9, 14, 14, 14}, 0},
     {{"PULSE LD", "PULSE LD", "PULSE LD"}, E_LOFI, {0, 0, 32, 0, 0, 20, 0, 127}, {0, 7, 11, 3}, 0},
     {{"WAVE BASS", "WAVE BASS", "WAVE BASS"}, E_LOFI, {1, 1, 0, 0, 0, 0, 0, 90}, {0, 5, 8, 2}, 0},
     {{"ARP 8BIT", "ARP 8BIT", "ARP 8BIT"}, E_LOFI, {2, 0, 96, 0, 0, 0, 2, 110}, {0, 7, 9, 4}, 0},
@@ -436,6 +460,10 @@ static const preset_t PRESETS[] = {
     {{"PHOTON", "PHOTON", "PHOTON"}, E_LOFI, {2, 1, 64, 0, 16, 0, 0, 120}, {0, 9, 0, 4}, 0},
     {{"TRI BASS", "TRI BASS", "TRI BASS"}, E_LOFI, {0, 1, 64, 0, 0, 0, 0, 100}, {0, 7, 11, 2}, 0},
     {{"CHIP BELL", "CHIP BELL", "CHIP BELL"}, E_LOFI, {2, 0, 20, 0, 30, 0, 0, 110}, {0, 9, 0, 5}, 0},
+    /* ((Gabare 0.12) from SLOOP 2.8.5 (isod89): kept after a render check against the original; the envelope on KAWA's scale) */
+    {{"NES BASS", "NES BASS", "NES BASS"}, E_LOFI, {2, 1, 64, 0, 0, 0, 0, 127}, {0, 5, 9, 2}, 0},
+    {{"CHIP CHORD", "CHIP CHORD", "CHIP CHORD"}, E_LOFI, {2, 0, 32, 0, 0, 0, 2, 110}, {0, 7, 9, 4}, 0},
+    {{"1BIT BEEP", "1BIT BEEP", "1BIT BEEP"}, E_LOFI, {3, 0, 64, 0, 0, 0, 0, 100}, {0, 4, 7, 2}, 0},
     {{"CHOIR AAH", "CHOIR AAH", "CHOIR AAH"}, E_VOICE, {0, 0, 0, 0, 40, 22, 60, 0}, {12, 13, 14, 14}, 0},
     {{"VOX LEAD", "VOX LEAD", "VOX LEAD"}, E_VOICE, {32, 0, 0, 2, 90, 8, 72, 0}, {1, 9, 12, 6}, 0},
     {{"WOW BASS", "WOW BASS", "WOW BASS"}, E_VOICE, {95, 0, 68, 0, 100, 0, 80, 0}, {0, 9, 8, 3}, 0},
@@ -444,6 +472,14 @@ static const preset_t PRESETS[] = {
     {{"MONK CHANT", "MONK CHANT", "MONK CHANT"}, E_VOICE, {95, 0, 96, -5, 80, 12, 80, 0}, {5, 11, 14, 12}, 0},
     {{"DREAM CHOIR", "DREAM CHOIR", "DREAM CHOIR"}, E_VOICE, {0, 20, 0, 3, 55, 45, 55, 8}, {11, 13, 14, 14}, 0},
     {{"ROBOT TALK", "ROBOT TALK", "ROBOT TALK"}, E_VOICE, {20, 100, 40, -12, 110, 4, 90, 30}, {0, 9, 12, 3}, 0},
+    /* ((Gabare 0.12) from SLOOP 2.8.5 (isod89): kept after a render check against the original; the envelope on KAWA's scale) */
+    {{"TALKBOX", "TALKBOX", "TALKBOX"}, E_VOICE, {32, 95, 60, 0, 100, 4, 75, 0}, {1, 9, 13, 4}, 0},
+    {{"HARMONICA", "HARMONICA", "HARMONICA"}, E_VOICE, {64, 0, 0, 0, 127, 20, 70, 0}, {1, 9, 14, 2}, 0},
+    {{"ROBOT", "ROBOT", "ROBOT"}, E_VOICE, {40, 40, 0, 0, 127, 0, 110, 0}, {0, 7, 13, 2}, 0},
+    /* ((Gabare 0.12) from JIANT a7e8ea1 (Juan Jiant): kept after a render check against the original; the envelope on KAWA's scale) */
+    {{"CHANT", "CHANT", "CHANT"}, E_VOICE, {20, 60, 100, -12, 70, 15, 65, 10}, {3, 13, 13, 11}, 0},
+    {{"TALK BOX 2", "TALK BOX 2", "TALK BOX 2"}, E_VOICE, {10, 110, 40, 0, 110, 4, 85, 0}, {1, 8, 11, 4}, 0},
+    {{"CANTORA", "CANTORA", "CANTORA"}, E_VOICE, {0, 0, 0, 4, 70, 10, 74, 0}, {2, 9, 13, 9}, 0},
     {{"FAT BASS", "FAT BASS", "FAT BASS"}, E_TRIO, {0, 0, -12, 9, 0, 62, 45, 64}, {0, 7, 7, 2}, 40},
     {{"ARP LEAD", "ARP LEAD", "ARP LEAD"}, E_TRIO, {2, 12, 0, 4, 0, 88, 25, 32}, {0, 7, 11, 3}, 8},
     {{"SYNC LEAD", "SYNC LEAD", "SYNC LEAD"}, E_TRIO, {9, 9, 0, 0, 0, 82, 30, 64}, {1, 9, 12, 4}, 18},
@@ -453,6 +489,18 @@ static const preset_t PRESETS[] = {
     {{"NEON ARP", "NEON ARP", "NEON ARP"}, E_TRIO, {1, 12, 0, 5, 0, 70, 35, 40}, {0, 8, 0, 4}, 36},
     {{"COLLIDER", "COLLIDER", "COLLIDER"}, E_TRIO, {13, 0, 23, 9, 2, 60, 50, 64}, {0, 9, 0, 6}, 0},
     {{"DIRTY BASS", "DIRTY BASS", "DIRTY BASS"}, E_TRIO, {1, -12, 0, 8, 1, 62, 85, 30}, {0, 5, 6, 2}, 35},
+    /* ((Gabare 0.12) from SLOOP 2.8.5 (isod89): kept after a render check against the original; the envelope on KAWA's scale) */
+    {{"MIN STAB", "MIN STAB", "MIN STAB"}, E_TRIO, {0, 3, 7, 6, 0, 82, 20, 64}, {0, 8, 3, 3}, 30},
+    {{"MIN7 STAB", "MIN7 STAB", "MIN7 STAB"}, E_TRIO, {3, 3, 10, 5, 0, 75, 15, 64}, {0, 8, 3, 4}, 20},
+    {{"RAVE STAB", "RAVE STAB", "RAVE STAB"}, E_TRIO, {0, 3, 7, 14, 0, 98, 30, 64}, {0, 8, 4, 3}, 40},
+    {{"DUB CHORD", "DUB CHORD", "DUB CHORD"}, E_TRIO, {3, 3, 10, 6, 0, 68, 40, 64}, {0, 8, 3, 5}, 28},
+    {{"SAW PAD", "SAW PAD", "SAW PAD"}, E_TRIO, {0, 0, 12, 30, 0, 72, 10, 64}, {6, 13, 14, 12}, 6},
+    {{"ACCORDION", "ACCORDION", "ACCORDION"}, E_TRIO, {1, 0, 12, 14, 0, 92, 10, 40}, {1, 9, 14, 2}, 0},
+    {{"ENSEMBLE", "ENSEMBLE", "ENSEMBLE"}, E_TRIO, {0, 12, 0, 10, 0, 85, 0, 64}, {5, 13, 14, 11}, 0},
+    {{"80S POLY", "80S POLY", "80S POLY"}, E_TRIO, {0, 0, 12, 12, 0, 70, 30, 64}, {1, 9, 8, 5}, 34},
+    {{"SQR LEAD", "SQR LEAD", "SQR LEAD"}, E_TRIO, {1, 0, 12, 4, 0, 90, 20, 50}, {1, 9, 13, 3}, 10},
+    {{"POWER STAB", "POWER STAB", "POWER STAB"}, E_TRIO, {0, 7, 12, 8, 0, 85, 25, 64}, {0, 9, 6, 3}, 30},
+    {{"PULSE PAD", "PULSE PAD", "PULSE PAD"}, E_TRIO, {1, 0, 12, 20, 0, 70, 10, 30}, {7, 13, 14, 12}, 0},
     {{"FULL ORGAN", "FULL ORGAN", "FULL ORGAN"}, E_WHEEL, {15, 0, 0, 0, 0, 30, 20, 1}, {0, 8, 15, 4}, 0},
     {{"JAZZ PERC", "JAZZ PERC", "JAZZ PERC"}, E_WHEEL, {4, 0, 0, 0, 2, 50, 8, 1}, {0, 8, 15, 4}, 0},
     {{"GOSPEL", "GOSPEL", "GOSPEL"}, E_WHEEL, {6, 0, 0, 0, 1, 60, 40, 2}, {0, 8, 15, 4}, 0},
@@ -461,6 +509,17 @@ static const preset_t PRESETS[] = {
     {{"CATHEDRAL", "CATHEDRAL", "CATHEDRAL"}, E_WHEEL, {12, 2, 0, 0, 0, 6, 0, 0}, {5, 8, 15, 9}, 0},
     {{"PEDAL BASS", "PEDAL BASS", "PEDAL BASS"}, E_WHEEL, {14, 4, 0, -4, 0, 20, 10, 0}, {0, 8, 15, 3}, 0},
     {{"CLARINET", "CLARINET", "CLARINET"}, E_WHEEL, {9, 0, 2, -5, 0, 0, 14, 1}, {2, 8, 14, 4}, 0},
+    /* ((Gabare 0.12) from SLOOP 2.8.5 (isod89): kept after a render check against the original; the envelope on KAWA's scale) */
+    {{"SOUL ORGAN", "SOUL ORGAN", "SOUL ORGAN"}, E_WHEEL, {3, 0, 0, 0, 0, 25, 10, 1}, {0, 8, 15, 4}, 0},
+    {{"DIRTY B3", "DIRTY B3", "DIRTY B3"}, E_WHEEL, {5, 0, 0, 0, 0, 60, 90, 2}, {0, 8, 15, 4}, 0},
+    {{"HOUSE ORGN", "HOUSE ORGN", "HOUSE ORGN"}, E_WHEEL, {13, 2, 0, 1, 1, 80, 22, 0}, {0, 7, 11, 2}, 0},
+    {{"ROCK ORGAN", "ROCK ORGAN", "ROCK ORGAN"}, E_WHEEL, {7, 0, 0, 0, 0, 50, 80, 2}, {0, 8, 15, 4}, 0},
+    {{"CHAPEL", "CHAPEL", "CHAPEL"}, E_WHEEL, {12, 0, 0, 0, 0, 10, 0, 1}, {2, 8, 15, 7}, 0},
+    /* ((Gabare 0.12) from JIANT a7e8ea1 (Juan Jiant): kept after a render check against the original; the envelope on KAWA's scale) */
+    {{"DUB ORGAN", "DUB ORGAN", "DUB ORGAN"}, E_WHEEL, {2, 0, 0, 0, 0, 20, 10, 1}, {0, 8, 15, 4}, 0},
+    {{"CHURCH", "CHURCH", "CHURCH"}, E_WHEEL, {12, 0, 0, 0, 0, 0, 0, 0}, {1, 8, 15, 9}, 0},
+    {{"WAVE ORGAN", "WAVE ORGAN", "WAVE ORGAN"}, E_WHEEL, {8, 0, 0, 2, 3, 35, 15, 2}, {0, 8, 15, 3}, 0},
+    {{"REED BASS", "REED BASS", "REED BASS"}, E_WHEEL, {14, 2, 0, -4, 0, 20, 10, 0}, {0, 8, 15, 3}, 0},
     {{"BELL TREE", "BELL TREE", "BELL TREE"}, E_PHYS, {0, 70, 100, 106, 12, 100, 0, 6}, {0, 14, 15, 14}, 0},
     {{"MARIMBA", "MARIMBA", "MARIMBA"}, E_PHYS, {0, 116, 38, 40, 24, 90, 0, 30}, {0, 13, 15, 6}, 0},
     {{"PLUCK", "PLUCK", "PLUCK"}, E_PHYS, {1, 56, 72, 84, 40, 96, 0, 0}, {0, 14, 15, 7}, 0},
@@ -472,6 +531,12 @@ static const preset_t PRESETS[] = {
     {{"HARP", "HARP", "HARP"}, E_PHYS, {3, 8, 62, 74, 60, 90, 0, 0}, {0, 14, 15, 11}, 0},
     {{"HARPSICHORD", "HARPSICHORD", "HARPSICHORD"}, E_PHYS, {1, 44, 112, 76, 10, 127, 0, 24}, {0, 14, 15, 5}, 0},
     {{"UPRIGHT", "UPRIGHT", "UPRIGHT"}, E_PHYS, {1, 60, 60, 90, 20, 127, 0, 60}, {0, 14, 15, 4}, 0},
+    /* ((Gabare 0.12) from SLOOP 2.8.5 (isod89): kept after a render check against the original; the envelope on KAWA's scale) */
+    {{"TANPURA", "TANPURA", "TANPURA"}, E_PHYS, {3, 0, 70, 120, 90, 80, 110, 0}, {0, 14, 15, 14}, 0},
+    {{"CHIMES", "CHIMES", "CHIMES"}, E_PHYS, {0, 70, 110, 118, 8, 110, 0, 4}, {0, 14, 15, 14}, 0},
+    {{"STEEL PAN", "STEEL PAN", "STEEL PAN"}, E_PHYS, {0, 36, 80, 90, 30, 100, 0, 20}, {0, 14, 15, 7}, 0},
+    {{"TABLA", "TABLA", "TABLA"}, E_PHYS, {2, 120, 70, 70, 50, 110, 20, 30}, {0, 14, 15, 5}, 0},
+    {{"CONGA", "CONGA", "CONGA"}, E_PHYS, {2, 90, 60, 50, 40, 100, 8, 40}, {0, 14, 15, 4}, 0},
     /* (Gabare) JIANT 0.9.9's STRING and ADD: their factory sounds (in JIANT's browsing order), the envelope on KAWA's scale */
     {{"NYLON", "NYLON", "NYLON"}, E_STRING, {1, 72, 52, 28, 0, 60, 40, 0}, {0, 8, 15, 15}, 0},
     {{"STEEL GTR", "STEEL GTR", "STEEL GTR"}, E_STRING, {2, 86, 88, 24, 6, 40, 52, 0}, {0, 8, 15, 15}, 0},
@@ -548,7 +613,7 @@ static const preset_t PRESETS[] = {
     {{"FM GRAND", "FM GRAND", "FM GRAND"}, E_DIGI, {4, 1, 2, 12, 60, 40, 10, 0}, {0, 13, 2, 7}, 0},
 };
 #define KIT_DEMO 6                              /* the demo's kit (its first knob): SNES */
-#define NPRESET ((uint8_t)(sizeof(PRESETS) / sizeof(PRESETS[0])))
+#define NPRESET ((uint16_t)(sizeof(PRESETS) / sizeof(PRESETS[0])))   /* ((Gabare 0.12) past 255: a song keeps a rank (kawa_edit.c) */
 /* each track's sound on a new project (an index in PRESETS) */
 static const uint8_t TRK_ENGINE0[NTRK] = {E_PULSE, E_FM, E_WAVE, E_NOISE, E_KIT, E_KIT};   /* ((Gabare 0.9) 6: percussion) */   /* a new project: lead, */
 static const int8_t TRK_S0[NTRK] = {1, 0, 0, 0, 0, 0};   /* FM, bass, hats, kit, break (each its engine's sound with this */

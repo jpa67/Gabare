@@ -13,13 +13,18 @@ banques DX7 sur la piste FM. Depuis la 0.9, Gabare n'a plus le moteur SAMPLE de 
 Tout ce que dit le manuel de KAWA vaut pour Gabare. Cette première partie dit ce que Gabare change, [en bref](#gabare-par-rapport-à-kawa) puis en
 détail ; la suite est le texte de KAWA.
 
-> **État : 0.9, bêta.** La 0.1 à la 0.8 ont été essayées sur un vrai FM-1 (le son ANALOG mesuré contre le
+> **État : 0.12, bêta.** La 0.1 à la 0.8 ont été essayées sur un vrai FM-1 (le son ANALOG mesuré contre le
 > simulateur, la charge de PHYS mesurée). CORDE, ADD, l'arpégiateur et les banques DX7 (0.3) passent les tests de KAWA
 > et le simulateur, pas encore tous l'essai sur le FM-1. La 0.4 relit la banque DX7 par USB, la 0.5 ajoute les 128
 > voix d'origine du FM-1 sur la piste FM, la 0.6 l'effet ACC (des accords sur une piste ; sa charge sur le FM-1 reste
 > à mesurer), la 0.7 la relecture du morceau par USB, la 0.8 son envoi depuis un ordinateur. La 0.9 retire SAMPLE, remplace BRUIT
 > par NOISE et ajoute FM4 (de SLOOP), l'arpégiateur à 15 modes, les effets INSERT, le MIDI par canaux et le MODE
-> PC (le FM-1 en clavier pour Fm1Studio) ; elle n'est pas encore essayée sur un FM-1. Un firmware non officiel s'installe à tes risques ; le firmware de M-VAVE se remet
+> PC (le FM-1 en clavier pour Fm1Studio). La 0.10 rend le son sur les **deux cœurs** du FM-1 ; essayée sur un FM-1 :
+> un morceau avec deux pistes PHYS passe de 74 % à 53 % de charge, sans craquement. La 0.11 ajoute les **scènes** : une
+> piste d'un motif peut jouer la colonne d'un autre motif, et chaque motif a ses pistes muettes. La 0.12 montre la
+> **mise à jour à l'écran** (l'étape, une barre, « NE DÉBRANCHE PAS ») au lieu d'un écran noir, passe à **7 emplacements
+> de sauvegarde**, ajoute **55 sons d'usine** pris à SLOOP et à JIANT (241 en tout), prend deux corrections de clics de
+> Skiff 2.7 (ANALOG, TRIO) et nomme ses sources au démarrage. Un firmware non officiel s'installe à tes risques ; le firmware de M-VAVE se remet
 > avec M-UPGRADE (voir [Revenir au firmware officiel](#revenir-au-firmware-officiel)).
 
 | | | |
@@ -37,8 +42,10 @@ dans [Ce que Gabare ajoute](#ce-que-gabare-ajoute).
 
 | | KAWA 0.10 | Gabare | Depuis |
 | --- | --- | --- | --- |
-| Moteurs | 6 : CARRÉ, ONDE, BRUIT, FM, KIT, SAMPLE | 15 : CARRÉ, ONDE, FM, KIT de KAWA ; ANALOG, PHASE, LOFI, VOIX, TRIO, ORGUE, PHYS (Skiff) ; CORDE, ADD (JIANT) ; **NOISE** (« BRUIT » à l'écran) et **FM4** (SLOOP), avec 149 sons d'usine ; la page SON dessine le moteur et ses 8 réglages | 0.1 (CORDE, ADD : 0.3 ; NOISE, FM4 : 0.9) |
+| Moteurs | 6 : CARRÉ, ONDE, BRUIT, FM, KIT, SAMPLE | 15 : CARRÉ, ONDE, FM, KIT de KAWA ; ANALOG, PHASE, LOFI, VOIX, TRIO, ORGUE, PHYS (Skiff) ; CORDE, ADD (JIANT) ; **NOISE** (« BRUIT » à l'écran) et **FM4** (SLOOP), avec 241 sons d'usine (dont 55 de SLOOP et de JIANT, 0.12) ; la page SON dessine le moteur et ses 8 réglages | 0.1 (CORDE, ADD : 0.3 ; NOISE, FM4 : 0.9) |
 | SAMPLE | le moteur SAMPLE, ses 6 breaks, 4 emplacements de samples à soi, l'édition du sample et ses tranches | **retiré** (0.9) : ~200 Ko de moins ; un ancien morceau ouvre ses pistes SAMPLE sur le kit PERCUS et son BRUIT sur NOISE | 0.9 |
+| Sauvegardes | 4 emplacements, dont AUTO, puis la place de 4 samples | **8 emplacements** : AUTO et 1 à 7 (touches blanches 1 à 7), dans la place des samples de KAWA, libre depuis la 0.9 | 0.12 |
+| Mise à jour | écran noir pendant l'écriture | un **écran de progression** : l'étape (en français et en anglais), une barre, « NE DÉBRANCHE PAS » ; de même pour un morceau reçu de Fm1Studio (« RÉCEPTION DU MORCEAU ») | 0.12 |
 | Charge | la FM sur une piste | la FM sur une piste, **PHYS sur quatre au plus** | 0.2 |
 | Arpège | l'effet de case ARP | en plus, un **arpégiateur au clavier** : la page ARPÈGE (**SCL** : GAMME → ARPÈGE → ARPÈGE 2 → MAGIE), qui s'écrit en REC ; ses **15 modes** (ceux de SLOOP, 0.9), son swing, sa chance, la tenue du clavier | 0.3 |
 | Effet d'une piste | AUCUN, FILT BAS, FILT HAU, PASS BND, DISTO, ECRASE, DECIME, ANNEAU, TREMOLO, WAH | en plus les **INSERT** de SLOOP : DOUCE, DURE, PLIE, FUZZ, PHASER, FLANGER, CHORUS (sur l'effet master aussi) | 0.9 |
@@ -48,10 +55,12 @@ dans [Ce que Gabare ajoute](#ce-que-gabare-ajoute).
 | Chaîne | après la dernière case, retour à la première | **REC** sur une case : la chaîne revient à elle (une intro jouée une fois) ; une barre rouge la marque | 0.9 |
 | PLAY en mode CHAINE | le morceau, de n'importe quelle page | le morceau depuis la page CHAINE ; depuis les autres pages, le motif affiché en boucle (un START MIDI : le morceau) | 0.9 |
 | MODE PC | — | le FM-1 en **clavier MIDI** pour Fm1Studio : PROJETS → **MODE PC** ; ses touches, boutons et encodeurs partent par USB, Gabare se tait ; **HOME tenu 2 s** pour revenir | 0.9 |
+| Processeur | un cœur | les **deux cœurs** : le second rend une partie des pistes à chaque instant, le son reste le même à l'octet près ; OPTIONS montre « 2 CŒURS », **ARP + PRESETS** y passe à un seul. Un FM-1 dont le second cœur lit mal la mémoire repasse seul à un cœur et le dit | 0.10 |
+| Scènes | chaque motif a ses colonnes ; une piste muette l'est dans tout le morceau | une piste d'un motif peut **jouer la colonne d'un autre motif** (page PISTES, curseur sur la piste : **ARP + PRESETS**, jusqu'à revenir à « SA COLONNE ») ; la changer la change dans tous les motifs qui la jouent. L'en-tête de la piste montre ∞ et le motif d'origine en or, ∞ seul sur le motif qui la prête. Le **muet** (MIX, touches noires) vaut pour le motif affiché ; en lecture, chaque motif joue avec ses muets | 0.11 |
 | Accords | une note par piste | l'effet de case **ACC** : jusqu'à 4 notes ensemble, sur CARRÉ, ONDE, FM, ANALOG, PHASE, LOFI, TRIO | 0.6 |
 | Piste FM (**SON FM**) | les 12 sons FM de KAWA | en plus les **128 voix d'origine du FM-1** (0.5) et les 32 voix d'une **banque DX7** envoyée (0.3), gardée dans la flash | 0.3 |
 | Morceau par USB | — | relu par l'ordinateur (0.7), reçu de l'ordinateur à la place de celui en mémoire (0.8) | 0.7 |
-| Démarrage | KAWA | GABARE, puis KAWA by Omnipotard et les moteurs de Skiff et de JIANT | 0.1 |
+| Démarrage | KAWA | GABARE et ses sources : KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Melodee, et LOOM-8 pour l'idée des scènes | 0.1 (sources : 0.12) |
 | Paquet | `kawa-X.Y.fwsc`, identité `FM-1_957` | `gabare-X.Y.fwsc`, identité `FM-1_947` | 0.1 |
 | Puce flash | les deux du FM-1 (depuis KAWA 0.8) : la Puya P25Q80 des premiers, l'UC25HQ80 de ceux vendus depuis fin 2026 ; une autre : rien n'est écrit, ni sauvegarde ni mise à jour | de même, et sur une puce inconnue l'envoi de banque DX7 est refusé aussi | 0.9 |
 
@@ -78,13 +87,20 @@ décrites en tête de `source/firmware/src/kawa_sysex.c`.
 - [dx7.html](dx7.html) : envoyer une banque DX7 (0.3). L'outil de samples de KAWA (`samples.html`) ne sert plus : Gabare
   n'a plus de samples (0.9).
 - [aide.html](aide.html) : l'aide-mémoire des gestes de Gabare, à imprimer (0.6).
+- [tuto.html](tuto.html) : un tuto pour les enfants (0.11) : les bases, cinq missions (batterie, mélodie, sons, magie,
+  effets), le mixage, sauver, faire un morceau, les scènes.
 - Fm1Studio joue les sons de Gabare sur le PC (avec le code de Gabare), envoie la banque DX7, importe le morceau du
   FM-1 (0.7) et lui envoie le sien (0.8) ; en MODE PC (0.9), il se joue depuis le FM-1 (« Continuer sur le PC »).
 
 ### Ce qui reste de KAWA
 
 - Le tracker, ses six pistes, ses effets, ses outils, ses menus et ses trois langues : rien n'est enlevé.
-- Les projets gardent le format de KAWA (format 5) : les projets, samples et réglages de KAWA se lisent sous Gabare.
+- Les projets, samples et réglages de KAWA se lisent sous Gabare. Les projets passent au format 6 (0.11, les scènes) :
+  un projet de KAWA ou d'un Gabare d'avant (format 5) se lit tel quel, chaque motif y prend les pistes muettes du morceau.
+  L'inverse non : un morceau sauvé par Gabare 0.11 ou après ne se lit plus sous KAWA ni sous Gabare 0.10 ; avant d'y revenir,
+  garde-le dans Fm1Studio (« Importer le morceau » en garde la copie exacte).
+- Les emplacements 4 à 7 (0.12) sont dans la place des samples de KAWA. Revenu à KAWA, il les voit vides (il reconnaît
+  ses samples à leur en-tête) ; lui envoyer un sample efface le morceau qui s'y trouve.
   Un morceau qui se sert d'un moteur de Gabare, de l'effet ACC ou des voix d'origine ne sonne pas pareil sous KAWA,
   qui ne les a pas.
 - L'[émulateur web](emulator/index.html) fait tourner Gabare ; son panneau de samples ne fait plus rien (0.9). Le
@@ -251,7 +267,7 @@ notes et effets des pistes 1 à 6, sons de Gabare ; les tables, l'effet master e
 
 ### Le reste
 
-- L'écran de démarrage dit GABARE, puis KAWA by Omnipotard et les moteurs de Skiff et de JIANT.
+- L'écran de démarrage dit GABARE, puis ses sources (0.12) : le projet en or, son auteur à côté.
 - L'identité du paquet est `FM-1_947` (celle de KAWA : `FM-1_957`).
 - Les projets, les samples et les réglages de KAWA se lisent tels quels.
 
@@ -262,8 +278,12 @@ Les moteurs ANALOG, PHASE, LOFI, VOIX, TRIO, ORGUE et PHYS sont ceux de [Skiff](
 [JIANT](https://github.com/juanjiant-bit/JIANT) (Juan Ignacio Antonucci), adaptés à une voix par piste. Tous viennent
 de [Felucca](https://github.com/hugelton/Felucca) (Leo Kuroshita, Hügelton Instruments), sous GPL-3.0. PHYS contient
 des modèles portés de DaisySP (Electrosmith, Emilie Gillet) et de Rings (Emilie Gillet), sous licence MIT. Le lien
-entre ces moteurs et KAWA est `source/firmware/src/kawa_sk.c` ; l'arpégiateur est `kawa_arp.c`. Les détails sont dans
-[LICENSING.md](LICENSING.md).
+entre ces moteurs et KAWA est `source/firmware/src/kawa_sk.c` ; l'arpégiateur est `kawa_arp.c`. Le second cœur (0.10)
+vient de felucca-bsp (`fm1_cpu1.h`, MPL-2.0 : Kerem Kilic depuis [Melodee](https://github.com/keremimo/melodee), Charles
+Vestal, Leo Kuroshita) ; son partage des pistes suit Felucca 1.8.1. ANALOG et TRIO ont deux corrections de Skiff 2.7
+(0.12). 55 sons d'usine (0.12) viennent de [SLOOP](https://github.com/isod89/sloop-fm1) (isod89) et de JIANT : leurs
+réglages, l'enveloppe ramenée à l'échelle de KAWA, gardés après un rendu de contrôle contre l'original. L'idée des
+scènes vient de LOOM-8 ; aucun code n'en vient. Les détails sont dans [LICENSING.md](LICENSING.md).
 
 ---
 
@@ -493,6 +513,9 @@ Depuis le dossier `source/` :
   et le départ à vide, les pages de chaque bouton et ce que fait SELECT dessus, les sons protégés et l'annulation
   des sons, ENVOIS, les appuis tenus et les outils, la panique, le métronome et les 16 / 32 / 64 pas. `node tests/webinstall_test.js` teste l'installateur web
   derrière le bouton Install contre un FM-1 simulé (Node tout simple, sans matériel).
+- `tests/run_dualcore_test.sh` (0.10) rend des morceaux qui font jouer tous les moteurs sur un cœur puis sur deux
+  (le second simulé par un fil, sous ThreadSanitizer), avec toutes sortes de partages des pistes : le son doit être
+  le même à l'octet près.
 - `tests/run_stress_test.sh` joue chaque son, effet, effet live, table et groove aux bouts de leurs potards
   (environ 18 minutes de son) sous UBSan, et s'arrête au premier nombre qui déborde (un clic sur le FM-1).
 

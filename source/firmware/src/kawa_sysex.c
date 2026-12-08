@@ -71,16 +71,16 @@ static uint32_t kw_unpack7(const uint8_t *in, uint32_t n, uint8_t *out, uint32_t
 
 /* ---- the flash, or a stand-in for it on the computer (tests/host.c "sysex": tests/samples_test.py) */
 #if defined(DINGHY_HOST) || defined(KAWA_WASM)
-static uint8_t kw_flash[STORE_HI - USR_AT];
-static int kw_erase(uint32_t off) { uint32_t i; for (i = 0; i < 0x1000u; i++) kw_flash[off - USR_AT + i] = 0xFF; return 0; }
+static uint8_t kw_flash[STORE_HI - DX_AT];     /* ((Gabare 0.12) the DX7 bank's sector: the slots are kawa_edit.c's) */
+static int kw_erase(uint32_t off) { uint32_t i; for (i = 0; i < 0x1000u; i++) kw_flash[off - DX_AT + i] = 0xFF; return 0; }
 static int kw_prog(uint32_t off, const uint8_t *p, uint32_t n)
 {
     uint32_t i;
-    for (i = 0; i < n; i++) kw_flash[off - USR_AT + i] &= p[i];   /* NOR: programming only clears bits */
+    for (i = 0; i < n; i++) kw_flash[off - DX_AT + i] &= p[i];   /* NOR: programming only clears bits */
     return 0;
 }
-static int kw_read(uint32_t off, void *p, uint32_t n) { memcpy(p, kw_flash + off - USR_AT, n); return 0; }
-static const uint8_t *kw_xip(uint32_t off) { return kw_flash + off - USR_AT; }
+static int kw_read(uint32_t off, void *p, uint32_t n) { memcpy(p, kw_flash + off - DX_AT, n); return 0; }
+static const uint8_t *kw_xip(uint32_t off) { return kw_flash + off - DX_AT; }
 static uint8_t kw_flash_known = 1;              /* (Gabare 0.9) the stand-in is a known chip; a test sets 0 */
 static void kw_hold_wait(void) {}
 #if defined(DINGHY_HOST)
@@ -317,6 +317,11 @@ static int app_sysex(const uint8_t *p, uint32_t n)
     if (d <= sizeof kw_dec)
         kw_handle(p[3], kw_dec, d);
     return 1;
+}
+
+static uint32_t kw_rx_tenth(void)               /* ((Gabare 0.12) the song received so far, in tenths (kawa_ui.c draw_rx) */
+{
+    return kw_next >= sizeof prj ? 10u : (uint32_t)((uint64_t)kw_next * 10u / sizeof prj);
 }
 
 static void kw_poll(void)                       /* main loop: a session left hanging gives the sound back */

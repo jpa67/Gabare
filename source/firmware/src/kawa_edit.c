@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* KAWA: what changes the project: sounds, new project and the demo, undo, the clipboard, the magic
- * tools, the song list, the store (four project slots in flash: 0 the autosave, 1..3 the user's) and the
- * user samples. Main loop only. */
+ * tools, the song list, the store (project slots in flash: 0 the autosave, the others the user's; (Gabare 0.12)
+ * eight, KAWA's user samples' place taken). Main loop only. */
 
 /* ---- sounds */
 static void sound_build(uint32_t t)             /* after any change of a track's sound */
@@ -94,6 +94,31 @@ static void sound_mix_default(uint32_t t)
     p[P_LFOW] = 0;
 }
 
+/* ((Gabare 0.12) a song's sound keeps its factory sound as its rank among its engine's (one byte: 255 a engine), not as its
+ * place in PRESETS (past 255 now). The index in PRESETS is the code's; preset_match finds it again at each load) */
+#define PRESET_RANKED 1
+static uint32_t preset_at(uint32_t e, uint32_t r)   /* the engine's r-th factory sound (its first, if it has fewer) */
+{
+    uint32_t k, first = NPRESET;
+    for (k = 0; k < NPRESET; k++)
+        if (PRESETS[k].engine == e) {
+            if (!r--) return k;
+            if (first == NPRESET) first = k;
+        }
+    return first < NPRESET ? first : 0u;
+}
+static uint32_t preset_rank(uint32_t k)        /* its rank among its engine's */
+{
+    uint32_t i, r = 0;
+    for (i = 0; i < k && i < NPRESET; i++)
+        if (PRESETS[i].engine == PRESETS[k % NPRESET].engine) r++;
+    return r;
+}
+static uint32_t snd_preset(uint32_t t)          /* the track's factory sound, in PRESETS */
+{
+    return preset_at(prj.snd[t].engine, prj.snd[t].preset);
+}
+
 static void sound_preset(uint32_t t, uint32_t k)   /* a factory sound: SOUND and the envelope (the rest stays) */
 {
     const preset_t *pr = &PRESETS[k % NPRESET];
@@ -101,7 +126,7 @@ static void sound_preset(uint32_t t, uint32_t k)   /* a factory sound: SOUND and
     if (pr->engine != prj.snd[t].engine)
         ev_push(EV_KILL, t, 0, 0, 0, 0);        /* another engine: the old one's voices would never end */
     prj.snd[t].engine = pr->engine;
-    prj.snd[t].preset = (uint8_t)(k % NPRESET);
+    prj.snd[t].preset = (uint8_t)preset_rank(k % NPRESET);
     for (i = 0; i < 8u; i++)
         prj.snd[t].p[P_S0 + i] = pr->s[i];
     for (i = 0; i < 4u; i++)
@@ -114,7 +139,7 @@ static void sound_preset(uint32_t t, uint32_t k)   /* a factory sound: SOUND and
 }
 static int sound_is_preset(uint32_t t)          /* the sound is still its preset (no '*') */
 {
-    const preset_t *pr = &PRESETS[prj.snd[t].preset % NPRESET];
+    const preset_t *pr = &PRESETS[snd_preset(t)];
     uint32_t i;
     if (pr->engine != prj.snd[t].engine)
         return 0;
@@ -158,7 +183,7 @@ static uint32_t preset_match(const sound_t *s)
         if (i == 4u) return k;
     }
     if (knobs < NPRESET) return knobs;
-    return PRESETS[s->preset % NPRESET].engine == s->engine ? s->preset % NPRESET : preset_first(s->engine);
+    return preset_at(s->engine, s->preset);     /* ((Gabare 0.12) none: the one its byte says, as a rank) */
 }
 static uint32_t preset_named(uint32_t e, int32_t s0)   /* a factory sound by its engine and its first knob */
 {
@@ -236,7 +261,83 @@ static void pat_clear(pat_t *p)
     memset(p, 0, sizeof *p);
     p->len = 16;
 }
-static void sed_reset(sedit_t *e)               /* a sample as it is: all of it, 16 even slices, no gain */
+/* ---- (Gabare 0.11) the scenes (project_t scn_src, scn_mute): a track of a pattern shares its column with others */
+static uint32_t scn_dirty;                      /* patterns edited (a bit each): scn_sync takes their columns to the others */
+static void scn_col_copy(uint32_t to, uint32_t from, uint32_t t)
+{
+    uint32_t r;
+    for (r = 0; r < NROW; r++)
+        prj.pat[to].c[r][t] = prj.pat[from].c[r][t];
+}
+static uint32_t scn_others(uint32_t p, uint32_t t)   /* the other patterns that play p's column t */
+{
+    uint32_t g = prj.scn_src[p][t], x, n = 0;
+    for (x = 0; x < NPAT; x++)
+        if (x != p && prj.scn_src[x][t] == g) n++;
+    return n;
+}
+static int scn_alone(uint32_t p)                /* no column of p is shared */
+{
+    uint32_t t;
+    for (t = 0; t < NTRK; t++)
+        if (scn_others(p, t)) return 0;
+    return 1;
+}
+static void scn_leave(uint32_t p, uint32_t t)   /* p's column t goes its own way, its rows as they are */
+{
+    uint32_t x, g = NPAT;
+    if (prj.scn_src[p][t] != p) { prj.scn_src[p][t] = (uint8_t)p; return; }
+    for (x = 0; x < NPAT; x++)                  /* it stood for its group: the next one of them does */
+        if (x != p && prj.scn_src[x][t] == p) {
+            if (g == NPAT) g = x;
+            prj.scn_src[x][t] = (uint8_t)g;
+        }
+}
+static void scn_link(uint32_t p, uint32_t t, uint32_t q)   /* p's column t: the one q plays (q == p: its own) */
+{
+    uint32_t g = prj.scn_src[q][t];
+    if (q == p) { scn_leave(p, t); return; }
+    if (g == prj.scn_src[p][t]) return;
+    scn_leave(p, t);
+    prj.scn_src[p][t] = (uint8_t)g;
+    scn_col_copy(p, q, t);
+}
+static void scn_sync(void)                      /* an edit reaches every pattern that shares the column (main loop) */
+{
+    uint32_t p, t, x;
+    if (!scn_dirty) return;
+    for (p = 0; p < NPAT; p++) {
+        if (!(scn_dirty >> p & 1u)) continue;
+        for (t = 0; t < NTRK; t++) {
+            uint32_t g = prj.scn_src[p][t];
+            for (x = 0; x < NPAT; x++)
+                if (x != p && prj.scn_src[x][t] == g) scn_col_copy(x, p, t);
+        }
+    }
+    scn_dirty = 0;
+}
+static void scn_fix(void)                       /* a group's pattern points at itself, else the column is its own */
+{
+    uint32_t p, t;
+    for (p = 0; p < NPAT; p++) {
+        prj.scn_mute[p] &= (uint8_t)((1u << NTRK) - 1u);
+        for (t = 0; t < NTRK; t++) {
+            uint32_t g = prj.scn_src[p][t];
+            if (g >= NPAT || prj.scn_src[g][t] != g) prj.scn_src[p][t] = (uint8_t)p;
+        }
+    }
+}
+static void scn_new(uint32_t mute)              /* every column its own, each scene the same mutes (a song before format 6) */
+{
+    uint32_t p, t;
+    for (p = 0; p < NPAT; p++) {
+        for (t = 0; t < NTRK; t++) prj.scn_src[p][t] = (uint8_t)p;
+        prj.scn_mute[p] = (uint8_t)(mute & ((1u << NTRK) - 1u));
+    }
+    prj.mute = 0;
+    scn_dirty = 0;                              /* (an edit of the song before: gone with it) */
+}
+static void sed_reset(sedit_t *e)              /* a sample as it is: all of it, 16 even slices, no gain */
 {
     uint32_t i;
     memset(e, 0, sizeof *e);
@@ -292,6 +393,7 @@ static void prj_new(void)
     prj.mfx[3] = 15;
     for (i = 0; i < NPAT; i++)
         pat_clear(&prj.pat[i]);
+    scn_new(0);
     prj_v5_defaults();
     for (i = 0; i < NTRK; i++) {
         sound_mix_default(i);
@@ -468,6 +570,7 @@ typedef struct {
     hslot_t slot[NUNDO];
     uint8_t idx[NUNDO], n, top;
     uint8_t sop[NUNDO], sat[NUNDO];             /* and the song with it (CLONE): 1 take entry sat out, 2 put it back */
+    uint8_t ssrc[NUNDO][NTRK], smute[NUNDO];    /* ((Gabare 0.11) and the pattern's scene: its shared columns, its mutes) */
 } hist_t;
 static hist_t undo_h, redo_h;
 static uint32_t undo_pat_last = 0xFFu, undo_ms_last;
@@ -485,6 +588,8 @@ static void touched(void)
 static void hist_push(hist_t *h, uint32_t p)
 {
     h->slot[h->top].p = prj.pat[p];
+    memcpy(h->ssrc[h->top], prj.scn_src[p], NTRK);
+    h->smute[h->top] = prj.scn_mute[p];
     h->idx[h->top] = (uint8_t)p;
     h->sop[h->top] = 0;
     h->top = (uint8_t)((h->top + 1u) % NUNDO);
@@ -540,6 +645,17 @@ static int hist_pop(hist_t *h, hist_t *other)
     hist_push(other, p);
     o = (other->top + NUNDO - 1u) % NUNDO;
     prj.pat[p] = h->slot[h->top].p;
+    {                                           /* (Gabare 0.11) its scene back; what it shares gets its rows */
+        uint32_t t;
+        for (t = 0; t < NTRK; t++)
+            if (h->ssrc[h->top][t] != prj.scn_src[p][t]) {
+                uint32_t g = h->ssrc[h->top][t];
+                scn_leave(p, t);
+                if (g != p && g < NPAT && prj.scn_src[g][t] == g) prj.scn_src[p][t] = (uint8_t)g;
+            }
+        prj.scn_mute[p] = h->smute[h->top];
+        scn_dirty |= 1u << p;
+    }
     if (op == 1u && at < prj.song_len && prj.song[at].pat == p && prj.song_len > 1u) {
         song_delete(at);                        /* CLONE undone: its song entry goes too */
         other->sop[o] = 2;
@@ -555,6 +671,7 @@ static int hist_pop(hist_t *h, hist_t *other)
 static void undo_push_merge(uint32_t p, int merge)   /* before an edit of pattern p; merge: knob turns and notes */
 {                                                       /* typed within 1.5 s of the last edit are one step */
     redo_h.n = 0;                               /* a new edit: what was undone stays undone */
+    scn_dirty |= 1u << p;                       /* ((Gabare 0.11) and it goes to the patterns that share its columns) */
     if (merge && p == undo_pat_last && fm1_ms - undo_ms_last < 1500u) {
         undo_ms_last = fm1_ms;
         touched();
@@ -859,13 +976,15 @@ static const char *mg_clone(uint32_t pi, uint32_t song_at)
         return TR("MOTIF LIE", "LINKED", "ENLAZADO");   /* (a 64-step pair: its two halves would not both come) */
     for (k = 1; k < NPAT; k++) {
         uint32_t c = (pi + k) % NPAT;
-        if (pat_empty(&prj.pat[c]) && !pat_in_pair(c)) { q = c; break; }   /* (an empty half of a pair is not free) */
+        if (pat_empty(&prj.pat[c]) && !pat_in_pair(c) && scn_alone(c)) { q = c; break; }   /* (an empty half of a pair is not free; (0.11) nor one sharing a column) */
     }
     if (q >= NPAT)
         return TR("PLUS DE PLACE", "NO ROOM", "SIN ESPACIO");
     undo_push(q);
     prj.pat[q] = prj.pat[pi];
     prj.pat[q].pad[0] = 0;                      /* (a copy goes on into nothing) */
+    for (k = 0; k < NTRK; k++) prj.scn_src[q][k] = (uint8_t)q;   /* ((Gabare 0.11) its columns its own, the scene's mutes) */
+    prj.scn_mute[q] = prj.scn_mute[pi];
     if (song_at >= prj.song_len || prj.song[song_at].pat != pi) {
         int f = song_find(pi);
         song_at = f < 0 ? prj.song_len : (uint32_t)f;
@@ -941,11 +1060,11 @@ static const char *magic_run(uint32_t tool, uint32_t pi, uint32_t t, uint32_t sc
     return "OK";
 }
 
-/* ---- the store: four slots of 36 KiB from STORE_LO [project_t with its CRC]; the user samples after
- * them (USR_AT: 4 x 37 KiB, up to STORE_HI) */
+/* ---- the store: slots of 36 KiB from STORE_LO [project_t with its CRC]. KAWA had four, then its four user samples
+ * (0xBB000..0xDF000); (Gabare 0.12) SAMPLE gone since 0.9, eight slots take the whole store up to the DX7 bank: AUTO and
+ * 1..7. (An old sample left there reads as an empty slot: its first bytes are not a project's magic.) */
 #define SLOT_SIZE 0x9000u
-#define NSLOT 4u
-#define USR_AT (STORE_LO + NSLOT * SLOT_SIZE)
+#define NSLOT 8u
 typedef char prj_fits_a_slot[sizeof(project_t) <= SLOT_SIZE ? 1 : -1];
 
 /* ---- (Gabare) a DX7 bank: the 4096 bytes of a DX7's 32-voice bulk dump (VMEM: 32 packed voices of 128 bytes), in the
@@ -953,7 +1072,7 @@ typedef char prj_fits_a_slot[sizeof(project_t) <= SLOT_SIZE ? 1 : -1];
  * dx7.html): any bank the user has. Its voices come last on FM SOUND (after KAWA's and the FM-1's original ones), unpacked into the
  * 155-byte voice the FM engine plays (msfa's, Dexed's), as a DX7 does it; the project keeps the voice it took. */
 #define DX_AT 0xDF000u                          /* ((Gabare 0.9) where it always was: after KAWA's four sample slots) */
-typedef char dx_at_unchanged[DX_AT == USR_AT + 4u * 0x9000u ? 1 : -1];
+typedef char dx_at_unchanged[DX_AT == STORE_LO + NSLOT * SLOT_SIZE && DX_AT + 0x1000u == STORE_HI ? 1 : -1];
 #define DX_SIZE 4096u
 static const uint8_t *kw_xip(uint32_t off);
 static int dx_valid(const uint8_t *b)           /* 7-bit bytes everywhere (an erased sector is 0xFF), a name */
@@ -1054,7 +1173,9 @@ static int fm_patch_get(int32_t v, uint8_t *out)   /* FM SOUND v's 156 bytes: KA
 static uint32_t prj_body(uint32_t ver)          /* the bytes the CRC covers (the CRC follows them) */
 {
     uint32_t pat_at = (uint32_t)((uint8_t *)&prj.pat - (uint8_t *)&prj);
-    return ver == 4u ? pat_at + NPAT * V4_PAT : (uint32_t)((uint8_t *)&prj.crc - (uint8_t *)&prj);
+    return ver == 4u ? pat_at + NPAT * V4_PAT
+         : ver == 5u ? (uint32_t)((uint8_t *)prj.scn_src - (uint8_t *)&prj)   /* ((Gabare 0.11) 5: no scenes) */
+                     : (uint32_t)((uint8_t *)&prj.crc - (uint8_t *)&prj);
 }
 static uint32_t slot_at(uint32_t k) { return STORE_LO + k * SLOT_SIZE; }
 
@@ -1113,12 +1234,12 @@ static int prj_save(uint32_t k)
     return 0;
 }
 
-static int slot_valid(uint32_t k, char *name)   /* the slot holds a project: its format (4 or 5), else 0 (its name */
+static int slot_valid(uint32_t k, char *name)   /* the slot holds a project: its format (4 to 6), else 0 (its name */
 {                                               /* into name, 16 B) */
     uint32_t h[2], c = 0xFFFFFFFFu, off, body, crc_at;
     uint8_t buf[256];
     uint32_t crc;
-    if (store_read(k, 0, h, 8) || h[0] != PRJ_MAGIC || (h[1] != PRJ_VERSION && h[1] != 4u))
+    if (store_read(k, 0, h, 8) || h[0] != PRJ_MAGIC || h[1] < 4u || h[1] > PRJ_VERSION)
         return 0;
     body = crc_at = prj_body(h[1]);
     for (off = 0; off < body; off += 256u) {    /* the CRC by pieces: no second copy of the project in RAM */
@@ -1193,12 +1314,11 @@ static void prj_sanitize(void)                  /* a loaded project: nothing out
             for (i = 0; i < 4u; i++) env[i] = s->p[P_ATT + i];
             pr = &PRESETS[s->engine == E_XNOISE ? preset_named(E_NOISE, s->p[P_S0] ? 3 : 0) : preset_named(E_KIT, 7)];   /* (a break: PERCUS, as the demo) */
             s->engine = pr->engine;
-            s->preset = (uint8_t)(pr - PRESETS);
             for (i = 0; i < 8u; i++) s->p[P_S0 + i] = pr->s[i];
             if (pr->engine == E_NOISE) for (i = 0; i < 4u; i++) s->p[P_ATT + i] = env[i];   /* (the BRUIT's envelope) */
             else for (i = 0; i < 4u; i++) s->p[P_ATT + i] = pr->env[i];
         }
-        s->preset = (uint8_t)preset_match(s);   /* ((0.9) the factory sounds moved: found again by what they set) */
+        s->preset = (uint8_t)preset_rank(preset_match(s));   /* ((0.9) the factory sounds moved: found again by what they set; (0.12) a rank) */
         if (s->sat > 15u) s->sat = 0;           /* (0.5: the SAT send, in what 0.4 kept as padding) */
         for (i = 0; i < NPARAM; i++) {
             const pdesc_t *d = &PDESC[s->engine][i];
@@ -1242,6 +1362,11 @@ static void prj_sanitize(void)                  /* a loaded project: nothing out
     prj.grv.pad[1] = 0;
     for (i = 0; i < 16u; i++)
         prj.grv.tick[i] = (uint8_t)clampi(prj.grv.tick[i], 1, 12);
+    scn_fix();                                  /* ((Gabare 0.11) the scenes: their groups whole, the same rows in each */
+    for (k = 0; k < NPAT; k++)
+        for (t = 0; t < NTRK; t++)
+            if (prj.scn_src[k][t] != k) scn_col_copy(k, prj.scn_src[k][t], t);
+    scn_dirty = 0;
 }
 
 static int prj_load(uint32_t k)
@@ -1249,10 +1374,14 @@ static int prj_load(uint32_t k)
     int ver = slot_valid(k, 0);
     if (!ver)
         return -1;
-    if (store_read(k, 0, &prj, ver == 4 ? prj_body(4u) + 4u : sizeof prj))
+    if (store_read(k, 0, &prj, ver < (int)PRJ_VERSION ? prj_body((uint32_t)ver) + 4u : sizeof prj))
         return -1;
     if (ver == 4)
         prj_from_v4();                          /* a project of KAWA 0.2: it plays as it did */
+    if (ver < 6) {                              /* ((Gabare 0.11) before the scenes: no column shared, its mutes in each */
+        scn_new(prj.mute);
+        prj.version = PRJ_VERSION;
+    }
     prj_sanitize();
     if (prj.home >= NSLOT)
         prj.home = 0;

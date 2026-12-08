@@ -27,8 +27,8 @@
 #endif
 #if !defined(DINGHY_HOST) && !defined(KAWA_WASM)  /* (the host builds keep the store in memory) */
 #ifndef STORE_LO
-#define STORE_LO 0x00097000u                    /* the store: 4 project slots of 0x9000, then 4 user samples of */
-#define STORE_HI 0x000E0000u                    /* 0x9000 from 0xBB000 (to 0xDF000), below the update staging (0xE0000) */
+#define STORE_LO 0x00097000u                    /* the store: ((Gabare 0.12) 8 project slots of 0x9000, KAWA's */
+#define STORE_HI 0x000E0000u                    /* 4 user samples' place too), the DX7 bank (0xDF000), below the update staging */
 #endif
 #endif
 #include "platform.c"

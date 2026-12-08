@@ -384,7 +384,7 @@ kbd { font-family: var(--mono); font-size: 12px; background: #2f2a3b; border-rad
   const THEME_ACC = ["#ff5fb4", "#a8d04a", "#ff7ab8"];               /* KAWA, GAME BOY, BONBON */
   const PG = {TRACKS: 0, PROJECTS: 8};
   const SLOT = 0x9000, RATE = 22050;
-  let STORE_SIZE = 4 * SLOT, CAP = 36608;                            /* (kawa_store_size, kawa_sample_size) */
+  let STORE_SIZE = 8 * SLOT, CAP = 36608;                            /* (kawa_store_size, kawa_sample_size) */
   const LS_STORE = "kawa-store-v1", LS_SMP = "kawa-samples-v1", LS_LANG = "kawa-lang";
 
   /* ---- the engine, the same in the worklet and on the main thread. It reads the screen, the LEDs, the
@@ -1115,7 +1115,8 @@ kbd { font-family: var(--mono); font-size: 12px; background: #2f2a3b; border-rad
   const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
 
-  /* ---- the saved projects: the four slots of the store, kept in localStorage (each slot without its
+  /* ---- the saved projects: the slots of the store ((Gabare 0.12) eight; an older four-slot store comes back with
+     the four others empty: putStore), kept in localStorage (each slot without its
      trailing zeros), exported and imported as the raw bytes (.kawa) */
   const hasProject = (u8) => { for (let o = 0; o + 4 <= u8.length; o += SLOT) if (u8[o] === 0x4B && u8[o + 1] === 0x41 && u8[o + 2] === 0x57 && u8[o + 3] === 0x41) return true; return false; };
   function saveStore(u8) {

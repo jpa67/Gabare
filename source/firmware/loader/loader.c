@@ -22,6 +22,12 @@
 #include "fm1_flash.h"
 #include "../src/libc.c"
 #include "../src/usb.c"
+/* ((Gabare 0.12) the screen: the app's panel code and text, one line of FONT_S at a time; upd_screen.c) */
+#include "fm1_lcd_hw.h"
+#include "../src/lcd.c"
+#define CV_MAX (240u * 16u)
+#include "../src/gfx.c"
+#include "../src/upd_screen.c"
 
 static uint32_t ldr_ms(void)   /* monotonic ms; survives the TIMER4 wrap (178.9 s) */
 {
@@ -73,7 +79,22 @@ static void ldr_record_clear(void)
     fm1_updata_parm_clear();                        /* CRC 0: the SPL ignores it on a warm reset */
 }
 static int ldr_flash_known(void) { return FL_CHIP_OK(fl_jedec_ram()); }   /* as the app (platform.c) */
-static void ldr_progress(uint32_t done, uint32_t total) { (void)done; (void)total; ldr_poll(); }
+static void ldr_progress(uint32_t phase, uint32_t done, uint32_t total)   /* ((Gabare 0.12) on the screen */
+{
+    static uint32_t shown_phase, shown_pct = 101u;
+    uint32_t pct = total ? (uint32_t)((uint64_t)done * 100u / total) : 0u;
+    if (phase != shown_phase) {
+        shown_phase = phase;
+        shown_pct = 101u;
+        if (phase == 1u) upd_step("VERIFICATION DU PAQUET", "CHECKING THE PACKAGE");
+        else upd_step("ECRITURE DU FIRMWARE", "WRITING THE FIRMWARE");
+    }
+    if (pct != shown_pct) {
+        shown_pct = pct;
+        upd_bar(pct);
+    }
+    ldr_poll();
+}
 #include "ldr_core.c"
 #if LDR_APP_LO != 0x4000u || LDR_DATA_LO != 0x97000u || LDR_DATA_HI != 0xE0000u || LDR_REC_HI != 0xFC000u || \
     LDR_DATA_LO != FL_DATA_LO || LDR_DATA_HI != FL_DATA_HI || LDR_REC_HI != FL_GLOB_LO
@@ -86,6 +107,8 @@ void ldr_main(void)
 {
     fm1_wdt_arm(0x0D);                              /* ~8 s, fed by ldr_poll */
     fm1_time_init();
+    lcd_init();                                     /* ((Gabare 0.12) the screen, before USB: its waits are not polled */
+    upd_frame("EN ATTENTE DE L'ORDINATEUR", "WAITING FOR THE COMPUTER");
     usb_start();
     for (;;) {
         ldr_poll();
@@ -100,6 +123,10 @@ void ldr_main(void)
             int rc;
             usb.ota_req = 0;
             rc = ldr_session();
+            upd_nobar();                            /* ((Gabare 0.12) how it ended, on the screen */
+            if (rc == 0) upd_step("TERMINE : REDEMARRAGE", "DONE: RESTARTING");
+            else if (rc == LDR_EFLASH) upd_step("PUCE FLASH INCONNUE", "UNKNOWN FLASH CHIP");
+            else upd_step("ECHEC : A RELANCER", "FAILED: TRY AGAIN");
             if (rc == 0 || rc == LDR_EFLASH) {      /* done, or another flash chip: the old firmware again */
                 fm1_delay_ms(200);                  /* the "success" reply leaves */
                 usb_detach();

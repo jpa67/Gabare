@@ -43,8 +43,8 @@ LOADER_RAM = 0x14000                # loader.ld: the RAM the SPL loads the loade
 # (the 512 B rule was seen only when forcing a replacement of the stock loader).
 OTA_STOCK_MAX = 0x4C00
 # The flash map (KAWA, on Felucca's): head [0, 0x4000) never written by an update; the app area up to 0x93000
-# (all the loader writes); KAWA's store 0x97000..0xE0000 (4 project slots of 0x9000, 4 user samples of 0x9400
-# from 0xBB000; the loader never erases there); the update staging 0xE0000..0xE5000 (ota.c); settings 0xFC000.
+# (all the loader writes); the store 0x97000..0xE0000 ((Gabare 0.12) 8 project slots of 0x9000 where KAWA had 4 and
+# its 4 user samples, then the DX7 bank at 0xDF000; the loader never erases there); the update staging 0xE0000..0xE5000 (ota.c); settings 0xFC000.
 FL_HEAD = (0, 0x4000)
 FL_STAGING = (0xE0000, 0xE5000)
 FL_SETTINGS = (0xFC000, 0xFD000)
@@ -137,7 +137,7 @@ def ldr_wrap(image):
 def build_loader():
     LDR.mkdir(parents=True, exist_ok=True)
     src = FW / "loader"
-    flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src"]
+    flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src", "-Ifirmware/gen"]   # ((Gabare 0.12) the screen's font)
     *_, dm = tc_all(("cc", "-c", src / "crt0_ldr.S", "-o", LDR / "crt0_ldr.o"),
                     ("cc", *flags, "-c", src / "loader.c", "-o", LDR / "loader.o"),
                     ("cc", *flags, "-E", "-dM", src / "loader.c"))
@@ -171,12 +171,13 @@ def build_app():
     cmds = [("cc", "-c", FW / "crt0.S", "-o", OUT / "crt0.o"),
             ("cc", "-c", FW / "hal" / "fm1_vec.S", "-o", OUT / "fm1_vec.o"),
             ("cc", "-c", FW / "hal" / "fm1_isr.S", "-o", OUT / "fm1_isr.o"),
+            ("cc", "-c", FW / "hal" / "fm1_cpu1.S", "-o", OUT / "fm1_cpu1.o"),   # (0.10) the second core's entry, stacks
             ("cc", *flags, "-c", FW / "src" / "kawa.c", "-o", OUT / "kawa.o"),
             ("cc", *flags, "-E", "-dM", FW / "src" / "kawa.c")]
     dm = tc_all(*cmds)[-1]
     elf = OUT / "kawa.elf"
     tc("pi32v2/bin/ld", "--gc-sections", "-e", "_start", "-T", FW / "app.ld", OUT / "crt0.o", OUT / "fm1_vec.o",
-       OUT / "fm1_isr.o", OUT / "kawa.o", "-o", elf)
+       OUT / "fm1_isr.o", OUT / "fm1_cpu1.o", OUT / "kawa.o", "-o", elf)
     for sect in ("text.bin", "data.bin", "ramtext.bin"):
         (OUT / sect).unlink(missing_ok=True)
     *_, syms, dis, rt = tc_all(("common/bin/objcopy", "-O", "binary", "-j", ".text", elf, OUT / "text.bin"),
@@ -213,11 +214,36 @@ def check(img, syms, dis, rt):
         errors.append(f"_start is not at {APP_XIP:#x}")
     if img[:4] != bytes.fromhex("04818000"):
         errors.append(f"image starts with {img[:4].hex()}, not the entry stub")
-    rt_calls = [ln for ln in rt.splitlines() if re.search(r"\bcall\b", ln)]
-    if rt_calls:                    # RAM code runs with the flash off: no calls into XIP
+    # RAM code runs with the flash off: no calls into XIP. (0.10) The second core's waiting loop (.c1_text, linked into
+    # .ram_text between _c1_start and _c1_end, hal/fm1_cpu1.h) calls only its job, through the pointer core 0 handed it
+    # (a register: "call rN"), as Felucca's build checks it
+    def sym0(name):
+        mm = re.search(r"^([0-9a-f]+) .*\s" + name + r"$", syms, re.M)
+        return int(mm.group(1), 16) if mm else 0
+    rt_calls, c1_calls, c1_insns, rt_insns = [], [], 0, 0
+    c1_lo, c1_hi = sym0("_c1_start"), sym0("_c1_end")
+    for ln in rt.splitlines():
+        mm = LINE.match(ln)
+        if not mm:
+            continue
+        if c1_lo <= int(mm.group(1), 16) < c1_hi:
+            c1_insns += 1
+            if re.search(r"\bcall\b", ln) and not re.search(r"\bcall\s+r\d+\b", ln):
+                c1_calls.append(ln.strip())
+        else:
+            rt_insns += 1
+            if re.search(r"\bcall\b", ln):
+                rt_calls.append(ln.strip())
+    if rt_calls:
         errors.append(f".ram_text contains calls: {rt_calls[:3]}")
     else:
-        notes.append(f".ram_text: {len([ln for ln in rt.splitlines() if LINE.match(ln)])} insns, no calls")
+        notes.append(f".ram_text: {rt_insns} insns, no calls")
+    if c1_calls:
+        errors.append(f".c1_text calls other than its job: {c1_calls[:3]}")
+    elif not c1_insns:
+        errors.append(".c1_text: the second core's waiting loop is missing (hal/fm1_cpu1.h fm1_cpu1_main)")
+    else:
+        notes.append(f".c1_text: {c1_insns} insns, only its job called")
     for ln in dis.splitlines():     # nothing may call or load an address in the chip ROM
         mm = LINE.match(ln)
         if not mm:

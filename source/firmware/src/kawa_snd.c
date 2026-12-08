@@ -241,7 +241,7 @@ typedef struct {
     uint32_t vph, arp_cnt, arp_len;
     uint32_t ph, ph2, pwm, lfsr;                /* PULSE, WAVE, NOISE */
     int32_t lp, dc;
-    uint32_t lfo_ph, lfo_rnd;
+    uint32_t lfo_ph, lfo_rnd, lfo_seed;         /* ((0.10) lfo_seed: S&H's own generator, the track's: two cores) */
     int32_t lfo;                                /* the LFO now, -32767..32767 x depth / 15 */
     int32_t volq;                               /* the note's volume, Q16 (VSL slides it) */
     int8_t vslide, npan;                        /* VSL: volume a row; PAN: this note's pan */
@@ -440,7 +440,7 @@ static void voice_on(uint32_t t, uint32_t note, uint32_t vol, const tricks_t *k,
             fm_chord_on(v, note, vol, old_pit);   /* (Gabare) ACC */
         }
         if (is_sk(e) && !(v->glide && v->stage))   /* (Fm1Studio) Skiff's engine: its voice starts again (kawa_sk.c) */
-            sk_note_on(t, note, vol, v->ch_n, v->ch_off);
+            sk_note_on(t, note, vol, v->ch_n, v->ch_off, v->stage != 0u && v->env > 0);   /* ((Gabare 0.12) still sounding) */
     } else if (e == E_KIT)
         drum_on(t, cell_idx(note) & 15u, (trick(k, FX_PITCH, &sv) ? sv : 0) + v->tb_tr + (cell_idx(note) >= 16u ? 12 : 0), trick(k, FX_CRUSH, &sv) ? sv : -1);   /* (17..32: the same drum, tuned up) */
     v->note = (uint8_t)note;
@@ -592,7 +592,11 @@ static void lfo_chunk(trk_t *v, const int8_t *p)
     case 2: w = v->lfo_ph < 0x80000000u ? 32767 : -32767; break;
     case 3: w = (int32_t)(v->lfo_ph >> 16) - 32768; break;
     case 4:
-        if (v->lfo_ph < o) v->lfo_rnd = xr(&rnd_isr);
+        if (v->lfo_ph < o) {                    /* ((0.10) the track's own generator, not rnd_isr: the tracks render */
+            if (!v->lfo_seed)                   /* on two cores at once; the same draws on one) */
+                v->lfo_seed = 0x2545F491u ^ (uint32_t)(v - tk) * 0x9E3779B9u;
+            v->lfo_rnd = xr(&v->lfo_seed);
+        }
         w = (int32_t)(v->lfo_rnd >> 17) - 16384;
         w *= 2;
         break;

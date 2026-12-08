@@ -43,6 +43,9 @@ code, kbd { white-space: nowrap; font-family: var(--mono); font-size: .92em; bac
 .hero h1 { font-size: clamp(1.7rem, 5vw, 2.6rem); margin: .4rem 0 .3rem; letter-spacing: .02em; }
 .hero h1 b { color: var(--gold); }
 .lead { font-size: 1.1rem; color: var(--muted); max-width: 52rem; margin: 0; }
+.tuto { margin: 14px 0 0; color: var(--muted); }
+.tuto a { display: inline-block; margin-right: .5rem; padding: .35rem .9rem; border-radius: 999px; background: var(--gold); color: #171226; font-weight: 700; text-decoration: none; }
+.tuto a:hover, .tuto a:focus-visible { filter: brightness(1.1); }
 .tagline { margin: .1rem 0 .7rem; font: 700 clamp(.95rem, 2.4vw, 1.1rem)/1.45 var(--mono); color: var(--river); }
 .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
 .shots figure { margin: 0; }
@@ -137,8 +140,9 @@ dialog .yes:hover { color: #06223a; filter: brightness(1.08); }
   par canaux, les voix d'origine du FM-1 et les banques DX7 sur la piste FM, et un MODE PC pour jouer Fm1Studio depuis
   le FM-1. Il n'a plus le moteur SAMPLE de KAWA.
   Bêta, GPL-3.0.</p>
+  <p class="tuto"><a href="tuto.html">Le tuto pour les enfants</a> les bases, cinq missions, un vrai morceau, les scènes et les 15 moteurs.</p>
   <div class="shots">
-    <figure><img src="docs/img/gabare/boot.png?v=0.9" width="480" height="480" alt="L'écran de démarrage de Gabare : GABARE, Pocket Tracker, KAWA by Omnipotard, plus les moteurs de Skiff et de JIANT"><figcaption>Le démarrage</figcaption></figure>
+    <figure><img src="docs/img/gabare/boot.png?v=0.12" width="480" height="480" alt="L'écran de démarrage de Gabare : GABARE, Pocket Tracker, puis ses sources : KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Melodee et les scènes de LOOM-8"><figcaption>Le démarrage</figcaption></figure>
     <figure><img src="docs/img/gabare/son-analog.png?v=0.9" width="480" height="480" alt="La page SON avec le moteur ANALOG : son SAW LEAD, ses boutons onde, désaccord, mélange et bruit"><figcaption>ANALOG, de Skiff</figcaption></figure>
     <figure><img src="docs/img/gabare/son-phys.png?v=0.9" width="480" height="480" alt="La page SON avec le moteur PHYS : son BELL TREE, ses boutons modèle, structure, brillance et amortissement"><figcaption>PHYS, modèles physiques</figcaption></figure>
     <figure><img src="docs/img/gabare/son-corde.png?v=0.9" width="480" height="480" alt="La page SON avec le moteur CORDE : son NYLON, ses boutons excitation, déclin, brillance et position"><figcaption>CORDE, de JIANT</figcaption></figure>
@@ -179,6 +183,9 @@ dialog .yes:hover { color: #06223a; filter: brightness(1.08); }
   <p class="note">Tout le paquet est vérifié avant que quoi que ce soit soit effacé : un paquet abîmé, ou fait pour un autre modèle, est
   refusé et l'ancien firmware reste. Le chargeur de démarrage de la puce n'est jamais écrit. Si le câble se débranche pendant l'écriture,
   rebranche le FM-1 et clique à nouveau : l'installation reprend. C'est l'installeur de KAWA, inchangé.</p>
+  <p class="note">Depuis la 0.12, le FM-1 montre où en est la mise à jour : l'étape, une barre et « NE DÉBRANCHE PAS ». L'écran
+  s'éteint juste un instant au redémarrage. La toute première installation, depuis le firmware d'origine, reste sur écran noir :
+  c'est alors le programme d'installation de M-VAVE qui travaille.</p>
 
   <details class="adv">
     <summary>Avancé</summary>
@@ -254,6 +261,7 @@ dialog .yes:hover { color: #06223a; filter: brightness(1.08); }
     <h2 id="more-h">Et ensuite</h2>
     <ul>
       <li><a href="aide.html">L’aide-mémoire</a> : les gestes de Gabare sur une page, à imprimer.</li>
+      <li><a href="tuto.html">Le tuto pour les enfants</a> : cinq missions pour faire sa première musique, puis un vrai morceau.</li>
       <li><a href="dx7.html">Envoyer une banque DX7</a> (.syx de 32 voix) : ses voix se jouent sur la piste FM.</li>
       <li>Le MIDI : la prise MIDI IN du FM-1 marche, et dans OPTIONS (K3) les canaux 1 à 6 jouent les pistes 1 à 6.</li>
       <li>Le MODE PC (SAVE, MODE PC) : le FM-1 devient le clavier de Fm1Studio ; HOME tenu 2 s pour revenir.</li>

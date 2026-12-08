@@ -358,11 +358,102 @@ static void governor(uint32_t us)
         calm_n = 0;
 }
 
+/* ---- (Gabare 0.10) the second core (hal/fm1_cpu1.h, platform.c; after Felucca 1.8.1's fx.c mix_block) renders some
+ * of the tracks of each chunk into its own sums while this core renders the others; then this core adds them in and
+ * goes on (the live effects, the master, the metronome) as with one core. The sums are integers, so the order they add
+ * up in changes nothing: the output is bit for bit one core's. A track's render touches its own state only (tk[t], its
+ * engine's memory and voices, its effect, its S&H generator, its peak and cost), the FM's on the one FM track, and what
+ * nobody writes meanwhile (prj, the tables, the governor's step); what tracks share is done before the split (the keys,
+ * the sequencer, the arpeggiator, the tables: the notes start there). tests/dualcore_test.c checks it. Without a
+ * second core (the computer, the browser, OPTIONS > 2 COEURS NON, one that did not answer or stopped) C1_RUN takes
+ * nothing and this core renders them all */
+#ifndef C1_RUN
+#define C1_ON() 0                               /* a second core is answering */
+#define C1_RUN(fn, arg) 0                       /* hand it fn(arg): 1 = taken */
+#define C1_WAIT() 0                             /* wait for it: 0 = done */
+#endif
+#ifndef C1_GAVE_UP
+#define C1_GAVE_UP() 0                          /* it stopped (a misread, a fault, no answer), 0 = it did not */
+#endif
+static volatile uint8_t c1_off;                 /* OPTIONS > 1 COEUR: nothing handed over from now on (main loop) */
+#ifndef C1_SPLIT
+#define C1_SPLIT() trk_split()
+#endif
+typedef struct { int32_t l[CHUNK], r[CHUNK], bl[CHUNK], br[CHUNK], e[CHUNK], v[CHUNK]; } tsum_t;
+static tsum_t tsum[2] __attribute__((aligned(32)));   /* this core's sums, the second core's (a cache line apart) */
+static uint16_t tpeak[NTRK];                    /* each track's loudest this block */
+static uint32_t tcost[NTRK], tcost_n[NTRK];     /* each track's render, the last block and this one (ticks) */
+static uint8_t c1_mask;                         /* the tracks the second core takes this block */
+static uint32_t c1_blocks;                      /* blocks it took tracks of (OPTIONS) */
+
+static void render_tracks(uint32_t mask, tsum_t *s)   /* the tracks in mask, one chunk, into s */
+{
+    uint32_t i, t;
+    for (i = 0; i < CHUNK; i++)
+        s->l[i] = s->r[i] = s->bl[i] = s->br[i] = s->e[i] = s->v[i] = 0;
+    for (t = 0; t < NTRK; t++) {
+        const int8_t *p = prj.snd[t].p;
+        int32_t pan = p[P_PAN], gl, gr, es = clampi(p[P_ECHO], 0, 15) * 1300, vs = clampi(p[P_VERB], 0, 15) * 1700;
+        int32_t *dl = lv_target == t + 1u || !lv_target ? s->bl : s->l, *dr = lv_target == t + 1u || !lv_target ? s->br : s->r;
+        int32_t mono[CHUNK];
+        uint32_t pk, t1;
+        if (!(mask >> t & 1u))
+            continue;
+        t1 = fm1_ticks();
+        pk = tpeak[t];
+        if (p[P_LFOD] == LFD_PAN)
+            pan += (tk[t].lfo * 7) >> 15;
+        pan += tk[t].npan;                      /* PAN: this note's */
+        pan = clampi(pan, -7, 7) + 7;
+        gl = PAN_G[pan][0];
+        gr = PAN_G[pan][1];
+        for (i = 0; i < CHUNK; i++)
+            mono[i] = 0;
+        track_chunk(t, mono);
+        if (prj.snd[t].sat)
+            sat_chunk(mono, prj.snd[t].sat & 15u);
+        for (i = 0; i < CHUNK; i++) {
+            int32_t m = mono[i], a = m < 0 ? -m : m;
+            if ((uint32_t)a > pk)
+                pk = (uint32_t)a;
+            dl[i] += (int32_t)(((int64_t)m * (gl * 5)) >> 16);   /* x 0.707 at the centre, x 5/8: six */
+            dr[i] += (int32_t)(((int64_t)m * (gr * 5)) >> 16);   /* tracks keep headroom (64-bit products: */
+            s->e[i] += (int32_t)(((int64_t)m * es) >> 15);       /* the FM track goes past 100000) */
+            s->v[i] += (int32_t)(((int64_t)m * vs) >> 15);
+        }
+        tpeak[t] = (uint16_t)(pk > 65535u ? 65535u : pk);
+        tcost_n[t] += fm1_ticks() - t1;
+    }
+}
+static void c1_tracks(uint32_t mask) { render_tracks(mask, &tsum[1]); }   /* (the second core's job) */
+
+/* which tracks go to the second core: the split of the last block's costs that leaves the busier core the least; none
+ * when that saves less than handing them over 16 times costs (C1_HAND) */
+#define C1_HAND (16u * 3u * FM1_TICKS_PER_US)
+static uint32_t trk_split(void)
+{
+    uint32_t m, t, best = 0, all = 0, lo;
+    for (t = 0; t < NTRK; t++)
+        all += tcost[t];
+    lo = all;
+    for (m = 1; m < (1u << NTRK) - 1u; m++) {
+        uint32_t a = 0, w;
+        for (t = 0; t < NTRK; t++)
+            if (m >> t & 1u)
+                a += tcost[t];
+        w = (a > all - a ? a : all - a) + C1_HAND;
+        if (w < lo) {
+            lo = w;
+            best = m;
+        }
+    }
+    return best;
+}
+
 /* ---- the audio interrupt: 256 frames, stereo, Q15, out is zero */
 static void app_audio(int32_t *out, uint32_t n)
 {
-    uint32_t c, i, t, t0 = fm1_ticks(), on, mpk = 0;
-    uint16_t peak[NTRK] = {0};
+    uint32_t c, i, t, t0 = fm1_ticks(), on, mpk = 0, all = (1u << NTRK) - 1u;
     audio_blocks++;
     if (audio_hold)                             /* the flash is being written (kawa_sysex.c): silence */
         return;
@@ -430,8 +521,13 @@ static void app_audio(int32_t *out, uint32_t n)
         else if (kw < 0 && (on >> LF_SCR & 1u)) { kw = DD_SCRATCH; kg_sint_blk = 21; }
         kg_want_blk = (int8_t)kw;
     }
+    for (t = 0; t < NTRK; t++)
+        tpeak[t] = 0, tcost_n[t] = 0;
+    c1_mask = (uint8_t)(C1_ON() && !c1_off ? C1_SPLIT() & all : 0u);
+    c1_blocks += c1_mask != 0;
     for (c = 0; c < n; c += CHUNK) {
-        int32_t L[CHUNK], R[CHUNK], BL[CHUNK], BR[CHUNK], E[CHUNK], V[CHUNK], mono[CHUNK];
+        int32_t *L = tsum[0].l, *R = tsum[0].r, *BL = tsum[0].bl, *BR = tsum[0].br, *E = tsum[0].e, *V = tsum[0].v;
+        uint32_t m = c1_mask;
         if (c && fm1_ticks() - t0 > BLOCK_US * FM1_TICKS_PER_US * 9u / 10u) {
             audio_late++;                       /* past 90 % of the block: the rest stays silent (never a block */
             break;                              /* that does not end: the watchdog) */
@@ -443,34 +539,23 @@ static void app_audio(int32_t *out, uint32_t n)
         arp_chunk();                            /* (Gabare) */
         for (t = 0; t < NTRK; t++)              /* the tables step on */
             tb_chunk(t);
-        for (i = 0; i < CHUNK; i++)
-            L[i] = R[i] = BL[i] = BR[i] = E[i] = V[i] = 0;
-        for (t = 0; t < NTRK; t++) {
-            const int8_t *p = prj.snd[t].p;
-            int32_t pan = p[P_PAN], gl, gr, es = clampi(p[P_ECHO], 0, 15) * 1300, vs = clampi(p[P_VERB], 0, 15) * 1700;
-            int32_t *dl = lv_target == t + 1u || !lv_target ? BL : L, *dr = lv_target == t + 1u || !lv_target ? BR : R;
-            uint32_t pk = peak[t];
-            if (p[P_LFOD] == LFD_PAN)
-                pan += (tk[t].lfo * 7) >> 15;
-            pan += tk[t].npan;                  /* PAN: this note's */
-            pan = clampi(pan, -7, 7) + 7;
-            gl = PAN_G[pan][0];
-            gr = PAN_G[pan][1];
-            for (i = 0; i < CHUNK; i++)
-                mono[i] = 0;
-            track_chunk(t, mono);
-            if (prj.snd[t].sat)
-                sat_chunk(mono, prj.snd[t].sat & 15u);
-            for (i = 0; i < CHUNK; i++) {
-                int32_t m = mono[i], a = m < 0 ? -m : m;
-                if ((uint32_t)a > pk)
-                    pk = (uint32_t)a;
-                dl[i] += (int32_t)(((int64_t)m * (gl * 5)) >> 16);   /* x 0.707 at the centre, x 5/8: six */
-                dr[i] += (int32_t)(((int64_t)m * (gr * 5)) >> 16);   /* tracks keep headroom (64-bit products: */
-                E[i] += (int32_t)(((int64_t)m * es) >> 15);          /* the FM track goes past 100000) */
-                V[i] += (int32_t)(((int64_t)m * vs) >> 15);
+        if (m && !C1_RUN(c1_tracks, m))
+            m = 0;                              /* (it is off, or still busy: all here) */
+        render_tracks(all & ~m, &tsum[0]);
+        if (m) {
+            const tsum_t *k = &tsum[1];
+            if (C1_WAIT()) {                    /* it stopped answering (held from now on): its tracks here */
+                c1_mask = 0;
+                c1_tracks(m);
             }
-            peak[t] = (uint16_t)(pk > 65535u ? 65535u : pk);
+            for (i = 0; i < CHUNK; i++) {
+                L[i] += k->l[i];
+                R[i] += k->r[i];
+                BL[i] += k->bl[i];
+                BR[i] += k->br[i];
+                E[i] += k->e[i];
+                V[i] += k->v[i];
+            }
         }
         fx_live(BL, BR, E);
         for (i = 0; i < CHUNK; i++) {
@@ -503,8 +588,10 @@ static void app_audio(int32_t *out, uint32_t n)
             out[2u * (c + i) + 1u] += R[i];
         }
     }
-    for (t = 0; t < NTRK; t++)
-        level[t] = peak[t];
+    for (t = 0; t < NTRK; t++) {
+        level[t] = tpeak[t];
+        tcost[t] = tcost_n[t];
+    }
     level[NTRK] = (uint16_t)(mpk > 65535u ? 65535u : mpk);
     audio_us = (fm1_ticks() - t0) / FM1_TICKS_PER_US;
     governor(audio_us);

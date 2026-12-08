@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tuto Gabare enfants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion : un cahier d'activités pour enfants, joyeux et clair, tutoiement
+   IDEA les cartes « mission » d'un livret de jeu ; la musique s'écrit de haut en bas comme sur l'écran de Gabare
+   PICTURE la FM-1 dessinée avec un vrai écran de Gabare dedans ; puis un écran PISTES annoté
+   COLOUR violet nuit de l'écran de Gabare en tête, fond blanc chaud, les couleurs des boutons et potards (rouge, jaune, vert, bleu, rose)
+   TYPE Baloo 2 pour les titres, Nunito pour le texte
+   LAYOUT titre puis dessin pleine largeur ; missions en bandes : titre, recette et capture à gauche, étapes à droite ; empilé sur téléphone */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#16131f);--ink:light-dark(#1d1830,#f3effa);--soft:light-dark(#5e5870,#bdb5cf);--card:light-dark(#ffffff,#221d30);--line:light-dark(#e8e2d4,#383149);--night:#1e1733;--red:#ff5a6e;--yellow:#ffd25a;--green:#62f29a;--blue:#6496ff;--pink:#ff78c8;--violet:#a98bff;--orange:#ffa03c;--cyan:#3ed8ff;--dark:#171226}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,system-ui,sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,6vw,58px);font-weight:800}
+h2{font-size:clamp(30px,4vw,42px);font-weight:800}
+h3{font-size:22px;font-weight:800}
+p{margin:0 0 12px}
+a{color:inherit}
+img{max-width:100%}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{background:var(--night);color:#f3effa}
+.top .wrap{display:grid;gap:18px}
+.top h1 span{color:var(--yellow)}
+.lead{font-size:clamp(17px,2vw,20px);max-width:64ch;margin:0}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fig{min-width:760px}
+.fig svg{display:block;width:100%;height:auto}
+.note{font-size:14px;color:#c9bfe0;margin:0}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+.nav a{background:#fff;color:var(--dark);text-decoration:none;font-weight:800;border-radius:999px;padding:8px 14px;font-size:15px}
+.nav a:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+/* boutons dessinés dans le texte */
+.b,.k,.n,.w{display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;line-height:1;white-space:nowrap;vertical-align:1px;color:var(--dark)}
+.b{border-radius:8px;padding:6px 10px;box-shadow:0 3px 0 #0007;background:#d9d4e6}
+.fx{background:var(--pink)}.scl{background:#c8f05a}.env{background:var(--green)}.lfo{background:var(--yellow)}.edit{background:var(--cyan)}.glo{background:var(--orange)}.home{background:var(--violet)}.save{background:var(--blue)}.arp{background:#8d86a0}.seq{background:#ff6092}.play{background:#60ff96}.rec{background:#ff4060;color:#fff}.oct{background:#d9d4e6}
+.k{border:3px solid var(--dark);background:#f1eef8;border-radius:999px;padding:4px 11px}
+.n{height:28px;border-radius:999px;padding:0 9px;border:2px solid var(--dark)}
+.k1{background:var(--red)}.k2{background:var(--yellow)}.k3{background:var(--green)}.k4{background:var(--blue)}
+.w{background:#fff;border:2px solid var(--dark);border-top:0;border-radius:0 0 8px 8px;padding:6px 9px}
+/* bases */
+.tracks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:20px}
+.tr{border-radius:16px;padding:14px 12px;background:var(--card);border:2px solid var(--line);border-top:8px solid var(--c)}
+.tr b{font-family:"Baloo 2",sans-serif;font-size:22px;display:block;line-height:1.1}
+.tr span{font-size:15px;color:var(--soft)}
+.read{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:center;margin-top:28px}
+.shot{position:relative;border-radius:14px;overflow:hidden;border:4px solid var(--dark);background:var(--dark);max-width:480px;width:100%}
+.shot img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.pin{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:var(--yellow);color:var(--dark);border:3px solid var(--dark);font:800 17px/26px "Baloo 2",sans-serif;text-align:center}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.legend li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start}
+.legend i{font:800 17px/28px "Baloo 2",sans-serif;font-style:normal;width:32px;height:32px;border-radius:50%;background:var(--yellow);color:var(--dark);border:3px solid var(--dark);text-align:center}
+.basics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin-top:28px}
+.basics div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.basics h3{margin-bottom:6px}
+.basics p{margin:0}
+/* missions */
+.mis{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);border-radius:24px;overflow:hidden;background:var(--card);border:2px solid var(--line)}
+.mis+.mis{margin-top:22px}
+.side{padding:22px;color:var(--dark);display:flex;flex-direction:column;gap:14px}
+.side .shot{max-width:300px;border-color:var(--dark)}
+.tag{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:18px;background:var(--dark);color:#fff;border-radius:999px;padding:2px 14px;align-self:flex-start}
+.recipe{background:rgba(255,255,255,.75);border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:800}
+.body{padding:22px 24px}
+ol{margin:0;padding-left:1.3em}
+ol li{margin-bottom:9px;padding-left:4px}
+ol li::marker{font-family:"Baloo 2",sans-serif;font-weight:800}
+.tip{margin-top:14px;border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--yellow) 20%,var(--card));border:2px dashed color-mix(in srgb,var(--yellow) 75%,var(--line))}
+.tip strong{font-family:"Baloo 2",sans-serif}
+.c-red{background:var(--red)}.c-yellow{background:var(--yellow)}.c-green{background:var(--green)}.c-blue{background:var(--blue)}.c-pink{background:var(--pink)}.c-violet{background:var(--violet)}.c-orange{background:var(--orange)}.c-cyan{background:var(--cyan)}
+/* aide-mémoire */
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:11px 14px;border-bottom:2px solid var(--line);vertical-align:middle}
+th{font-family:"Baloo 2",sans-serif;font-size:18px;background:var(--night);color:#fff}
+td:first-child{font-weight:800;width:38%}
+.foot{font-size:14px;color:var(--soft);margin-top:18px}
+.engs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}.eng{background:var(--card);border:2px solid var(--line);border-top:8px solid var(--c);border-radius:18px;padding:14px 16px}.eng header{display:flex;align-items:center;gap:10px}.eng header b{width:32px;height:32px;border-radius:50%;background:var(--c);color:var(--dark);display:grid;place-items:center;font:800 17px "Baloo 2",sans-serif;flex:none}.eng h3{font:800 24px/1 "Baloo 2",sans-serif;margin:0;flex:1}.eng header span{font-size:13px;font-weight:800;color:var(--soft);border:2px solid var(--line);border-radius:999px;padding:2px 9px}.eng p{margin:10px 0 0}.eng .cnt{font-size:14px;font-weight:800;color:var(--soft);margin-top:8px}.eng ul{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px}.eng li{font-size:13px;font-weight:700;background:color-mix(in srgb,var(--c) 22%,var(--card));border-radius:8px;padding:3px 8px}.eng li:first-child{font-weight:800;outline:2px solid var(--c)}.howto{max-width:72ch;margin:0;padding-left:22px}.howto li{margin-top:6px}@media(max-width:1000px){.engs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.engs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.tracks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.mis,.read{grid-template-columns:minmax(0,1fr)}.basics{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tracks{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:15px}th,td{padding:9px 8px}td:first-child{width:auto}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:2px solid var(--line)}.stack td{border:0;padding:3px 8px}}
+@keyframes blink{0%,60%{opacity:1}61%,100%{opacity:.25}}
+.blink{animation:blink 1s steps(1) infinite}
+@media(prefers-reduced-motion:reduce){.blink{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>Faire de la musique avec <span>Gabare</span> sur la FM-1</h1>
+    <p class="lead">Avec Gabare, ta FM-1 devient un <strong>tracker</strong> : six musiciens, chacun dans sa colonne, et la musique s'écrit de haut en bas, ligne par ligne, comme une partition qui défile. Tu écris un petit motif, tu le fais tourner, tu en fais d'autres, et tu les enchaînes pour faire un morceau.</p>
+    <div class="scroll"><div class="fig" id="fm1"></div></div>
+    <p class="note">Dessin simplifié de la FM-1, rangé comme l'<a href="emulator/index.html">émulateur</a> de Gabare (où tu peux tout essayer sans la FM-1). Les écrans viennent du manuel.</p>
+    <nav class="nav" aria-label="Sommaire">
+      <a href="#bases">Les bases</a><a href="#m1">La batterie</a><a href="#m2">Une mélodie</a><a href="#m3">Les sons</a><a href="#m4">La magie</a><a href="#m5">Les effets</a><a href="#volume">Le volume</a><a href="#effacer">Effacer</a><a href="#sauver">Sauvegarder</a><a href="#morceau">Un morceau</a><a href="#scenes">Les scènes</a><a href="#memo">Aide-mémoire</a><a href="#moteurs">Les 15 moteurs</a>
+    </nav>
+  </div>
+</header>
+
+<section class="band" id="bases">
+  <div class="wrap">
+    <h2>Les bases : 6 pistes, une musique qui descend</h2>
+    <p style="margin-top:10px">Allume la FM-1 : le petit chien de l'écran attend. Appuie sur n'importe quelle touche, et tu retrouves ton dernier travail. Un nouveau morceau a déjà un son sur chaque piste :</p>
+    <div class="tracks">
+      <div class="tr" style="--c:var(--pink)"><b>1</b>Mélodie<br><span>son carré, façon jeu vidéo</span></div>
+      <div class="tr" style="--c:var(--orange)"><b>2</b>Piano<br><span>moteur FM</span></div>
+      <div class="tr" style="--c:var(--cyan)"><b>3</b>Basse<br><span>pour les notes graves</span></div>
+      <div class="tr" style="--c:var(--yellow)"><b>4</b>Charleys<br><span>le « tchik tchik »</span></div>
+      <div class="tr" style="--c:var(--green)"><b>5</b>Batterie<br><span>un kit complet</span></div>
+      <div class="tr" style="--c:var(--violet)"><b>6</b>Percussions<br><span>un deuxième kit</span></div>
+    </div>
+
+    <div class="read">
+      <div class="shot">
+        <img src="manual/img/fr/20-rec.png" alt="L'écran PISTES avec quatre notes écrites sur la piste 1 et le curseur rouge sur la ligne 05" width="480" height="480">
+        <span class="pin" style="left:12%;top:6%">1</span>
+        <span class="pin" style="left:40%;top:10.5%">2</span>
+        <span class="pin" style="left:4%;top:40%">3</span>
+        <span class="pin" style="left:46%;top:35.5%">4</span>
+        <span class="pin" style="left:50%;top:95%">5</span>
+      </div>
+      <div>
+        <h3 style="margin-bottom:14px">Comment lire l'écran PISTES</h3>
+        <ul class="legend">
+          <li><i>1</i><span>Le nom de la page et le <strong>motif</strong> (P01) : un petit bout de musique qui tourne en boucle. En haut à droite, le tempo (120).</span></li>
+          <li><i>2</i><span>Les <strong>6 pistes</strong>, une colonne chacune. Celle que tu as choisie est en grand, avec son nom (ici 1 CARRÉ).</span></li>
+          <li><i>3</i><span>Les <strong>lignes</strong>, de 01 à 16 : le temps descend. Quatre lignes font un temps, seize lignes une mesure.</span></li>
+          <li><i>4</i><span>Le <strong>curseur</strong> : la case où tu écris. Il devient rouge quand <span class="b rec">REC</span> est allumé.</span></li>
+          <li><i>5</i><span>La ligne du bas dit ce que font les <strong>4 potards</strong> : <span class="n k1">K1</span> rouge, <span class="n k2">K2</span> jaune, <span class="n k3">K3</span> vert, <span class="n k4">K4</span> bleu.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="basics">
+      <div><h3>Choisir la piste</h3><p>Tourne <span class="k">ALGORITHM</span>. Pour monter ou descendre dans les lignes : <span class="k">SELECT</span>.</p></div>
+      <div><h3>Lancer et arrêter</h3><p><span class="b play">PLAY</span> lance la musique, <span class="b play">PLAY</span> encore l'arrête. Le volume, c'est <span class="k">MASTER</span>.</p></div>
+      <div><h3>Revenir et demander de l'aide</h3><p><span class="b home">HOME</span> te ramène au tracker. <strong>Garde</strong> <span class="b home">HOME</span> enfoncé : l'aide de la page s'affiche.</p></div>
+      <div><h3>Tout s'emballe ?</h3><p><span class="b home">HOME</span> + <span class="b play">PLAY</span> en même temps : c'est la <strong>panique</strong>, tout s'arrête net.</p></div>
+      <div><h3>Le drôle de bouton ARP</h3><p>Sur Gabare, <span class="b arp">ARP</span> sert surtout de <strong>gomme</strong> : il efface la case sous le curseur.</p></div>
+      <div><h3>Plus grave, plus aigu</h3><p><span class="b oct">OCT−</span> et <span class="b oct">OCT+</span> changent l'octave du clavier. Dans les menus, OCT+ veut dire « OK » et OCT− « retour ».</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <article class="mis" id="m1">
+      <div class="side c-green">
+        <span class="tag">Mission 1</span>
+        <h2>Un rythme de batterie</h2>
+        <div class="recipe">Piste 5 · <span class="b seq">SEQ</span> · des <span class="w">touches</span> blanches</div>
+        <div class="shot"><img src="manual/img/fr/23-grid-kit.png" alt="La page GRILLE de la piste 5 KIT avec des grosses caisses posées" width="480" height="480" loading="lazy"></div>
+      </div>
+      <div class="body">
+        <ol>
+          <li>Tourne <span class="k">ALGORITHM</span> jusqu'à la piste <strong>5 KIT</strong>.</li>
+          <li>Appuie sur <span class="b seq">SEQ</span> : c'est la <strong>GRILLE</strong>. Les 16 touches blanches sont 16 cases, une mesure entière.</li>
+          <li>Tourne <span class="n k1">K1</span> pour choisir le son à poser. L'écran l'écrit en abrégé : KIK pour la grosse caisse, puis la caisse claire, le charley…</li>
+          <li>Grosse caisse : appuie sur les touches <span class="w">1</span> et <span class="w">9</span>. Change de son avec <span class="n k1">K1</span> et mets la caisse claire sur <span class="w">5</span> et <span class="w">13</span>.</li>
+          <li>Une case en trop ? Rappuie sur sa touche pour l'enlever, ou garde-la enfoncée et appuie sur <span class="b arp">ARP</span>.</li>
+          <li>Appuie sur <span class="b play">PLAY</span> : ça tourne en boucle !</li>
+          <li><span class="b seq">SEQ</span> encore te ramène au tracker : tes coups de batterie y sont écrits, ligne par ligne.</li>
+        </ol>
+        <div class="tip"><strong>Astuce :</strong> sur la grille, les touches noires changent de piste. Essaie la piste 4 et pose des charleys sur toutes les touches impaires : 1, 3, 5, 7…</div>
+      </div>
+    </article>
+
+    <article class="mis" id="m2">
+      <div class="side c-pink">
+        <span class="tag">Mission 2</span>
+        <h2>Écrire une mélodie</h2>
+        <div class="recipe"><span class="b rec">REC</span> → tu joues des notes → <span class="b rec">REC</span></div>
+        <div class="shot"><img src="manual/img/fr/20-rec.png" alt="Les notes C-4, E-4, G-4, E-4 écrites sur la piste 1" width="480" height="480" loading="lazy"></div>
+      </div>
+      <div class="body">
+        <ol>
+          <li>Tourne <span class="k">ALGORITHM</span> jusqu'à la piste <strong>1</strong>, puis <span class="b home">HOME</span> pour voir le tracker.</li>
+          <li>Avec <span class="k">SELECT</span>, monte le curseur tout en haut, sur la ligne 01.</li>
+          <li>Appuie sur <span class="b rec">REC</span> : le curseur devient rouge.</li>
+          <li>Joue une note sur le clavier : elle s'écrit dans la case (par exemple C-4, un do), et le curseur descend. Joue-en d'autres.</li>
+          <li>Pour laisser de la place entre les notes, garde <span class="b rec">REC</span> enfoncé et tourne <span class="k">SELECT</span> : 2 pour des notes un peu espacées, 4 pour une note par temps.</li>
+          <li><span class="b rec">REC</span> encore pour arrêter d'écrire, puis <span class="b play">PLAY</span> pour écouter.</li>
+          <li>Une fausse note ? Mets le curseur dessus avec <span class="k">SELECT</span> et appuie sur <span class="b arp">ARP</span>. Ou tourne <span class="n k1">K1</span> pour changer la note.</li>
+        </ol>
+        <div class="tip"><strong>Astuce :</strong> fais pareil sur la piste 3 avec <span class="b oct">OCT−</span> pour une basse bien grave. Les pros peuvent aussi appuyer sur <span class="b rec">REC</span> pendant que la musique joue : ce que tu joues s'écrit en direct.</div>
+      </div>
+    </article>
+
+    <article class="mis" id="m3">
+      <div class="side c-cyan">
+        <span class="tag">Mission 3</span>
+        <h2>Changer les sons</h2>
+        <div class="recipe"><span class="b edit">EDIT</span> · tourne <span class="k">PRESETS</span></div>
+        <div class="shot"><img src="docs/img/gabare/son-corde.png" alt="La page SON avec le moteur CORDE et le son NYLON" width="480" height="480" loading="lazy"></div>
+      </div>
+      <div class="body">
+        <ol>
+          <li>Choisis la piste avec <span class="k">ALGORITHM</span>, puis appuie sur <span class="b edit">EDIT</span> : c'est la page <strong>SON</strong>.</li>
+          <li>Tourne <span class="k">PRESETS</span> et joue des notes : tu essaies les sons tout prêts.</li>
+          <li>Tu veux une autre famille de sons ? Garde <span class="b arp">ARP</span> enfoncé et tourne <span class="k">PRESETS</span> : tu changes de <strong>moteur</strong>. Il y en a 15 : PHYS fait des cloches, CORDE des guitares, ORGUE un orgue, VOIX des voix de robot…</li>
+          <li>Les potards <span class="n k1">K1</span> <span class="n k2">K2</span> <span class="n k3">K3</span> <span class="n k4">K4</span> transforment le son. Il prend alors une étoile * : c'est TON son.</li>
+          <li>Sur un son avec une étoile, <span class="k">PRESETS</span> montre le son suivant en doré sans le charger : <span class="b oct">OCT+</span> le prend, <span class="b oct">OCT−</span> garde le tien.</li>
+          <li><span class="b home">HOME</span> te ramène au tracker.</li>
+        </ol>
+        <div class="tip"><strong>Bon à savoir :</strong> une seule piste peut avoir le moteur FM à la fois, et quatre pistes au plus le moteur PHYS. Sinon, la FM-1 n'aurait plus assez de force pour tout jouer.</div>
+      </div>
+    </article>
+
+    <article class="mis" id="m4">
+      <div class="side c-yellow">
+        <span class="tag">Mission 4</span>
+        <h2>La magie qui écrit pour toi</h2>
+        <div class="recipe"><span class="b scl">SCL</span> jusqu'à MAGIE · une <span class="w">touche</span></div>
+        <div class="shot"><img src="manual/img/fr/25-magic-beat.png" alt="La page MAGIE avec ses 16 outils et le message BEAT OK" width="480" height="480" loading="lazy"></div>
+      </div>
+      <div class="body">
+        <ol>
+          <li>Choisis une piste avec <span class="k">ALGORITHM</span> : la piste 5 pour un rythme, la 1 pour une mélodie, la 3 pour une basse.</li>
+          <li>Appuie sur <span class="b scl">SCL</span> plusieurs fois (quatre), jusqu'à voir <strong>MAGIE</strong> en haut de l'écran. Chaque touche blanche est un outil magique.</li>
+          <li>Touche <span class="w">2</span> <strong>BEAT</strong> : un rythme s'écrit tout seul ! Rappuie pour en avoir un autre.</li>
+          <li>Touche <span class="w">3</span> <strong>MÉLODIE</strong> et touche <span class="w">4</span> <strong>BASSE</strong> : des notes qui vont bien ensemble.</li>
+          <li><span class="n k1">K1</span> règle la force de la magie, <span class="n k2">K2</span> lance le dé (un autre tirage).</li>
+          <li>Ça ne te plaît pas ? Garde <span class="b save">SAVE</span> enfoncé et appuie sur <span class="b oct">OCT−</span> : c'est annulé.</li>
+        </ol>
+        <div class="tip"><strong>Astuce :</strong> la magie donne une idée, puis tu la retouches toi-même : enlève une note avec <span class="b arp">ARP</span>, ajoute-en une avec <span class="b rec">REC</span>.</div>
+      </div>
+    </article>
+
+    <article class="mis" id="m5">
+      <div class="side c-violet">
+        <span class="tag">Mission 5</span>
+        <h2>Les effets en direct</h2>
+        <div class="recipe">Garde <span class="b fx">FX</span> + une <span class="w">touche</span></div>
+        <div class="shot"><img src="manual/img/fr/60-fx.png" alt="La page EFFETS : boucles, unisson, octave, bégaie, scratch, envers, rouleau" width="480" height="480" loading="lazy"></div>
+      </div>
+      <div class="body">
+        <ol>
+          <li>Pendant que la musique joue, garde <span class="b fx">FX</span> enfoncé.</li>
+          <li>Appuie sur une touche blanche et garde-la : la musique boucle, bégaie, scratche, joue à l'envers… tant que tu tiens. Lâche : tout redevient normal.</li>
+          <li>Pour en voir encore plus : tape <span class="b fx">FX</span> deux fois pour ouvrir la page <strong>LIVE</strong>, puis <span class="b oct">OCT+</span> pour la deuxième banque (filtres, vinyle…). Il y a 32 effets en tout.</li>
+          <li>Couper un musicien : tape <span class="b env">ENV</span> deux fois (la page <strong>MIX</strong>) et appuie sur une touche noire. Garde <span class="b arp">ARP</span> + une touche noire pour qu'une piste joue toute seule.</li>
+        </ol>
+        <div class="tip"><strong>Astuce :</strong> c'est le moment de faire le DJ ! Coupe la batterie pendant une mesure, puis rallume-la d'un coup.</div>
+      </div>
+    </article>
+
+    <article class="mis" id="volume">
+      <div class="side c-green">
+        <span class="tag">Le mixage</span>
+        <h2>Ajuster le son des pistes</h2>
+        <div class="recipe"><span class="b env">ENV</span> <span class="b env">ENV</span> · <span class="k">ALGORITHM</span> · <span class="n k1">K1</span></div>
+        <div class="shot"><img src="manual/img/fr/51-mix.png" alt="La page MIX : une barre par piste, de 1 à 6, la colonne M du master, et en bas VOL, PAN, ECH, REV" width="480" height="480" loading="lazy"></div>
+      </div>
+      <div class="body">
+        <ol>
+          <li>Tape <span class="b env">ENV</span> deux fois : c'est la page <strong>MIX</strong>. Chaque piste a sa colonne, et la barre blanche montre son volume.</li>
+          <li>Tourne <span class="k">ALGORITHM</span> pour encadrer la piste trop forte (ou trop faible).</li>
+          <li>Tourne <span class="n k1">K1</span>, le potard rouge : <strong>VOL</strong> descend ou monte, de 0 (plus de son) à 15. Au départ, il est à 12.</li>
+          <li>Les autres potards : <span class="n k2">K2</span> envoie le son à gauche ou à droite, <span class="n k3">K3</span> ajoute de l'écho, <span class="n k4">K4</span> de la réverb (comme dans une grande salle).</li>
+          <li><strong>Une seule note trop forte ?</strong> Dans le tracker, mets le curseur sur sa case avec <span class="k">SELECT</span> et tourne <span class="n k2">K2</span>.</li>
+          <li><strong>Tout le morceau trop fort ?</strong> C'est le gros potard <span class="k">MASTER</span>.</li>
+        </ol>
+        <div class="tip"><strong>Astuce :</strong> pour couper une piste d'un coup, appuie sur une touche noire sur la page MIX : un <strong>M rouge</strong> s'affiche. Tourné trop loin ? <span class="b save">SAVE</span> + <span class="b oct">OCT−</span> annule.</div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="band" id="effacer" style="padding-top:0">
+  <div class="wrap">
+    <article class="mis">
+      <div class="side c-red">
+        <span class="tag">Oups !</span>
+        <h2>Effacer et annuler</h2>
+        <div class="recipe">Garde <span class="b save">SAVE</span> + <span class="b oct">OCT−</span> = annuler</div>
+        <div class="shot"><img src="manual/img/fr/72-tools.png" alt="Les outils de SAVE tenu : OPTIONS, ANNULER, REFAIRE, EFFACER, COPIER, COLLER, HASARD" width="480" height="480" loading="lazy"></div>
+      </div>
+      <div class="body">
+        <ol>
+          <li><strong>Annuler :</strong> garde <span class="b save">SAVE</span> enfoncé et appuie sur <span class="b oct">OCT−</span>. Tu peux remonter jusqu'à 10 fois en arrière ! <span class="b save">SAVE</span> + <span class="b oct">OCT+</span> refait.</li>
+          <li><strong>Effacer une case :</strong> curseur dessus, <span class="b arp">ARP</span>. Sur la grille : garde la touche du pas et appuie sur <span class="b arp">ARP</span>.</li>
+          <li><strong>Effacer toute une piste :</strong> garde <span class="b save">SAVE</span> enfoncé : une barre jaune OUTILS se remplit, puis le menu s'ouvre. Toujours <span class="b save">SAVE</span> enfoncé, tourne <span class="k">SELECT</span> sur <strong>EFFACER</strong>. <span class="n k3">K3</span> choisit : la piste du curseur ou tout le motif. Lâche <span class="b save">SAVE</span> : c'est effacé.</li>
+          <li><strong>Un tout nouveau morceau :</strong> tape <span class="b save">SAVE</span>, monte sur <strong>NOUVEAU MORCEAU</strong> avec <span class="k">SELECT</span>, puis <span class="b oct">OCT+</span>. Si ton morceau n'est pas sauvé, Gabare te le demande d'abord.</li>
+        </ol>
+        <div class="tip"><strong>Astuce :</strong> dans ce même menu, <strong>HASARD</strong> écrit au hasard une mélodie, une basse ou un rythme sur la piste. Et ça s'annule aussi !</div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="band" id="sauver" style="padding-top:0">
+  <div class="wrap">
+    <article class="mis">
+      <div class="side c-blue">
+        <span class="tag">À ne pas perdre</span>
+        <h2>Sauvegarder ton morceau</h2>
+        <div class="recipe"><span class="b save">SAVE</span> · SAUVER SOUS… · <span class="b oct">OCT+</span></div>
+        <div class="shot"><img src="manual/img/fr/42-save-name.png" alt="L'écran du nom : K1 la lettre, K2 un nom au hasard, K3 tout effacer, OCT+ OK" width="480" height="480" loading="lazy"></div>
+      </div>
+      <div class="body">
+        <ol>
+          <li><strong>Gabare garde tout seul</strong> ton travail quand la musique est arrêtée. Éteins, rallume : il est encore là. Mais il n'y a qu'une seule place automatique : pour garder un morceau, range-le.</li>
+          <li><strong>La première fois :</strong> tape <span class="b save">SAVE</span>, va sur <strong>SAUVER SOUS…</strong> avec <span class="k">SELECT</span>, et appuie sur <span class="b oct">OCT+</span>.</li>
+          <li>Choisis une des sept places avec <span class="k">SELECT</span> (ou une touche blanche, de 1 à 7). Si elle est déjà prise, Gabare demande avant de l'écraser.</li>
+          <li><strong>Le nom :</strong> <span class="k">SELECT</span> choisit la lettre, <span class="n k1">K1</span> la change, <span class="n k2">K2</span> invente un nom rigolo, <span class="n k3">K3</span> efface tout. <span class="b oct">OCT+</span> sauve.</li>
+          <li><strong>Les fois suivantes :</strong> <span class="b save">SAVE</span> puis <span class="b oct">OCT+</span>, et c'est rangé au même endroit.</li>
+          <li><strong>Ressortir un morceau :</strong> <span class="b save">SAVE</span>, <strong>CHARGER…</strong>, <span class="b oct">OCT+</span>, choisis-le, <span class="b oct">OCT+</span>.</li>
+        </ol>
+        <div class="tip"><strong>Signal :</strong> quand <span class="b save">SAVE</span> clignote, ton morceau a des changements pas encore rangés. <strong>Pour les parents :</strong> la FM-1 a sept places (depuis Gabare 0.12) ; pour en garder plus, « Importer le morceau » dans Fm1Studio le copie sur l'ordinateur.</div>
+      </div>
+    </article>
+
+    <article class="mis" id="morceau">
+      <div class="side c-orange">
+        <span class="tag">Grande mission</span>
+        <h2>Faire un vrai morceau</h2>
+        <div class="recipe">Des motifs · <span class="b glo">GLO</span> · la CHAÎNE</div>
+        <div class="shot"><img src="manual/img/fr/32-song-add.png" alt="La page CHAINE : 01 x2, 02 x1, 01 x1 puis la case plus" width="480" height="480" loading="lazy"></div>
+      </div>
+      <div class="body">
+        <ol>
+          <li>Ton motif <strong>P01</strong>, c'est le couplet. Pour faire le refrain, copie-le : <span class="b scl">SCL</span> jusqu'à MAGIE, touche <span class="w">12</span> <strong>CLONER</strong>. Gabare le copie dans P02 et t'y emmène.</li>
+          <li>Change P02 : d'autres notes, plus de batterie… P01 ne bouge pas. Sur le tracker, <span class="k">PRESETS</span> passe d'un motif à l'autre.</li>
+          <li>Appuie sur <span class="b glo">GLO</span> : c'est la <strong>CHAÎNE</strong>, la liste des motifs dans l'ordre du morceau.</li>
+          <li><span class="k">ALGORITHM</span> choisit une case, <span class="k">PRESETS</span> son motif, <span class="n k3">K3</span> combien de fois elle joue (×1 à ×16).</li>
+          <li>Va sur le <strong>+</strong> au bout : la touche <span class="w">1</span> ajoute le motif 1, la touche <span class="w">2</span> le motif 2… <span class="b oct">OCT−</span> enlève une case.</li>
+          <li>Appuie sur <span class="b arp">ARP</span> pour passer de BOUCLE à <strong>CHAINE</strong>, mets le curseur sur la première case et appuie sur <span class="b play">PLAY</span> : tout ton morceau joue !</li>
+        </ol>
+        <div class="tip"><strong>Astuce :</strong> un plan qui marche bien : couplet ×2, refrain ×1, couplet ×1, refrain ×2. N'oublie pas de sauvegarder à la fin !</div>
+      </div>
+    </article>
+    <article class="mis" id="scenes">
+      <div class="side c-yellow">
+        <span class="tag">Pour les grands</span>
+        <h2>Les scènes : partager une piste</h2>
+        <div class="recipe">Page PISTES · garde <span class="b arp">ARP</span> + tourne <span class="k">PRESETS</span></div>
+        <div class="shot"><svg viewBox="0 0 300 300" role="img" aria-label="Deux motifs : la piste 5 du refrain P02 joue la batterie du couplet P01 ; la piste 1 est coupée dans le couplet seulement" style="display:block;width:100%;height:auto;font-family:Nunito,sans-serif"><rect width="300" height="300" fill="#1e1733"/><text x="76" y="20" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">P01</text><text x="76" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#bdb5cf">couplet</text><rect x="14" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="none" stroke-width="2"/><rect x="17" y="72" width="12" height="6" rx="2" fill="#ff78c8" opacity="0.3"/><rect x="17" y="114" width="12" height="6" rx="2" fill="#ff78c8" opacity="0.3"/><rect x="17" y="128" width="12" height="6" rx="2" fill="#ff78c8" opacity="0.3"/><rect x="17" y="170" width="12" height="6" rx="2" fill="#ff78c8" opacity="0.3"/><text x="23" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#ff78c8">1</text><text x="23" y="146" text-anchor="middle" font-size="16" font-weight="800" fill="#ff4060">M</text><rect x="35" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="none" stroke-width="2"/><rect x="38" y="86" width="12" height="6" rx="2" fill="#ffa03c" opacity="1"/><rect x="38" y="142" width="12" height="6" rx="2" fill="#ffa03c" opacity="1"/><rect x="38" y="184" width="12" height="6" rx="2" fill="#ffa03c" opacity="1"/><text x="44" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#ffa03c">2</text><rect x="56" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="none" stroke-width="2"/><rect x="59" y="72" width="12" height="6" rx="2" fill="#3ed8ff" opacity="1"/><rect x="59" y="100" width="12" height="6" rx="2" fill="#3ed8ff" opacity="1"/><rect x="59" y="128" width="12" height="6" rx="2" fill="#3ed8ff" opacity="1"/><rect x="59" y="156" width="12" height="6" rx="2" fill="#3ed8ff" opacity="1"/><rect x="59" y="184" width="12" height="6" rx="2" fill="#3ed8ff" opacity="1"/><text x="65" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#3ed8ff">3</text><rect x="77" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="none" stroke-width="2"/><rect x="80" y="72" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="80" y="86" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="80" y="100" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="80" y="114" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="80" y="128" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="80" y="142" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="80" y="156" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="80" y="170" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="80" y="184" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="80" y="198" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><text x="86" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#ffd25a">4</text><rect x="98" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="#ffd25a" stroke-width="2"/><rect x="101" y="72" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><rect x="101" y="100" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><rect x="101" y="128" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><rect x="101" y="142" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><rect x="101" y="170" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><rect x="101" y="198" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><text x="107" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#62f29a">5</text><rect x="119" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="none" stroke-width="2"/><rect x="122" y="114" width="12" height="6" rx="2" fill="#a98bff" opacity="1"/><rect x="122" y="184" width="12" height="6" rx="2" fill="#a98bff" opacity="1"/><text x="128" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#a98bff">6</text><text x="107" y="61" text-anchor="middle" font-size="15" font-weight="800" fill="#ffd25a">∞</text><text x="222" y="20" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">P02</text><text x="222" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="#bdb5cf">refrain</text><rect x="160" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="none" stroke-width="2"/><rect x="163" y="72" width="12" height="6" rx="2" fill="#ff78c8" opacity="1"/><rect x="163" y="86" width="12" height="6" rx="2" fill="#ff78c8" opacity="1"/><rect x="163" y="114" width="12" height="6" rx="2" fill="#ff78c8" opacity="1"/><rect x="163" y="156" width="12" height="6" rx="2" fill="#ff78c8" opacity="1"/><rect x="163" y="170" width="12" height="6" rx="2" fill="#ff78c8" opacity="1"/><text x="169" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#ff78c8">1</text><rect x="181" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="none" stroke-width="2"/><rect x="184" y="100" width="12" height="6" rx="2" fill="#ffa03c" opacity="1"/><rect x="184" y="128" width="12" height="6" rx="2" fill="#ffa03c" opacity="1"/><rect x="184" y="198" width="12" height="6" rx="2" fill="#ffa03c" opacity="1"/><text x="190" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#ffa03c">2</text><rect x="202" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="none" stroke-width="2"/><rect x="205" y="72" width="12" height="6" rx="2" fill="#3ed8ff" opacity="1"/><rect x="205" y="128" width="12" height="6" rx="2" fill="#3ed8ff" opacity="1"/><rect x="205" y="184" width="12" height="6" rx="2" fill="#3ed8ff" opacity="1"/><text x="211" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#3ed8ff">3</text><rect x="223" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="none" stroke-width="2"/><rect x="226" y="86" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="226" y="114" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="226" y="142" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="226" y="170" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><rect x="226" y="198" width="12" height="6" rx="2" fill="#ffd25a" opacity="1"/><text x="232" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#ffd25a">4</text><rect x="244" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="#ffd25a" stroke-width="2"/><rect x="247" y="72" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><rect x="247" y="100" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><rect x="247" y="128" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><rect x="247" y="142" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><rect x="247" y="170" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><rect x="247" y="198" width="12" height="6" rx="2" fill="#62f29a" opacity="1"/><text x="253" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#62f29a">5</text><rect x="265" y="66" width="18" height="150" rx="4" fill="#2a2240" stroke="none" stroke-width="2"/><rect x="268" y="72" width="12" height="6" rx="2" fill="#a98bff" opacity="1"/><rect x="268" y="142" width="12" height="6" rx="2" fill="#a98bff" opacity="1"/><text x="274" y="232" text-anchor="middle" font-size="12" font-weight="800" fill="#a98bff">6</text><text x="253" y="61" text-anchor="middle" font-size="15" font-weight="800" fill="#ffd25a">∞01</text><path d="M112 52 C140 38 200 38 226 50" fill="none" stroke="#ffd25a" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M231 53 l-10 1 l5 -8 z" fill="#ffd25a"/><rect x="60" y="248" width="180" height="36" rx="8" fill="#ffd25a"/><text x="150" y="272" text-anchor="middle" font-size="17" font-weight="800" fill="#171226">5: JOUE P01</text></svg></div>
+      </div>
+      <div class="body">
+        <p>Quand tu clones P01 pour faire P02, la batterie est <strong>copiée</strong> : si tu la changes dans le couplet, le refrain ne bouge pas. Avec une <strong>scène</strong>, le refrain joue <em>la même</em> batterie que le couplet.</p>
+        <ol>
+          <li>Dans le tracker, va sur le motif <strong>P02</strong> avec <span class="k">PRESETS</span>, et sur la piste de la batterie avec <span class="k">ALGORITHM</span> (ici, la piste 5).</li>
+          <li>Garde <span class="b arp">ARP</span> enfoncé et tourne <span class="k">PRESETS</span>. L'écran dit <strong>5: JOUE P01</strong> : la piste 5 de P02 joue maintenant la colonne de P01.</li>
+          <li>En haut de la colonne, un <strong>∞</strong> apparaît : <strong>∞ 01</strong> en doré sur P02 (elle emprunte la colonne de P01), <strong>∞</strong> tout seul sur P01 (il la prête).</li>
+          <li>Change une case de cette batterie : elle change dans <strong>les deux</strong> motifs ! Annuler marche aussi dans les deux.</li>
+          <li>Pour que P02 reprenne sa propre colonne : <span class="b arp">ARP</span> + <span class="k">PRESETS</span> jusqu'à <strong>SA COLONNE</strong>.</li>
+          <li><strong>Couper une piste dans un seul motif :</strong> tape <span class="b env">ENV</span> deux fois (MIX) et appuie sur une touche noire. La piste se tait dans le motif affiché seulement : par exemple pas de mélodie dans le couplet, et toute la mélodie au refrain. Pendant le morceau, chaque motif garde ses pistes coupées.</li>
+        </ol>
+        <div class="tip"><strong>Astuce :</strong> si l'écran dit <strong>RIEN A PARTAGER</strong>, c'est que cette piste est vide dans tous les autres motifs : écris d'abord quelque chose dedans. <strong>Pour les parents :</strong> un morceau sauvé avec des scènes (Gabare 0.11) ne s'ouvre plus sous KAWA ni sous Gabare 0.10.</div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="band" id="memo" style="padding-top:0">
+  <div class="wrap">
+    <h2 style="margin-bottom:16px">Aide-mémoire</h2>
+    <table class="stack">
+      <thead><tr><th>Je veux…</th><th>Je fais</th></tr></thead>
+      <tbody>
+        <tr><td>Choisir une piste</td><td>Tourner <span class="k">ALGORITHM</span></td></tr>
+        <tr><td>Monter / descendre dans les lignes</td><td>Tourner <span class="k">SELECT</span></td></tr>
+        <tr><td>Lancer / arrêter</td><td><span class="b play">PLAY</span></td></tr>
+        <tr><td>Revenir au tracker</td><td><span class="b home">HOME</span> · gardé enfoncé : l'aide</td></tr>
+        <tr><td>Tout arrêter d'un coup</td><td><span class="b home">HOME</span> + <span class="b play">PLAY</span></td></tr>
+        <tr><td>Poser de la batterie</td><td><span class="b seq">SEQ</span> puis les touches blanches · son avec <span class="n k1">K1</span></td></tr>
+        <tr><td>Écrire des notes</td><td><span class="b rec">REC</span>, jouer, <span class="b rec">REC</span></td></tr>
+        <tr><td>Espacer les notes</td><td>Garder <span class="b rec">REC</span> + tourner <span class="k">SELECT</span></td></tr>
+        <tr><td>Effacer une case</td><td><span class="b arp">ARP</span></td></tr>
+        <tr><td>Changer de son</td><td><span class="b edit">EDIT</span> puis <span class="k">PRESETS</span> · moteur : <span class="b arp">ARP</span> + <span class="k">PRESETS</span></td></tr>
+        <tr><td>La magie</td><td><span class="b scl">SCL</span> jusqu'à MAGIE, puis une touche</td></tr>
+        <tr><td>Ajuster le son des pistes</td><td><span class="b env">ENV</span> deux fois (MIX), <span class="k">ALGORITHM</span> la piste, <span class="n k1">K1</span> le volume</td></tr>
+        <tr><td>Un effet</td><td>Garder <span class="b fx">FX</span> + une touche blanche</td></tr>
+        <tr><td>Annuler / refaire</td><td>Garder <span class="b save">SAVE</span> + <span class="b oct">OCT−</span> / <span class="b oct">OCT+</span></td></tr>
+        <tr><td>Effacer une piste</td><td>Garder <span class="b save">SAVE</span>, <span class="k">SELECT</span> sur EFFACER, lâcher</td></tr>
+        <tr><td>Sauvegarder</td><td><span class="b save">SAVE</span> puis <span class="b oct">OCT+</span> (la 1re fois : SAUVER SOUS…)</td></tr>
+        <tr><td>Enchaîner les motifs</td><td><span class="b glo">GLO</span> : la CHAÎNE · <span class="b arp">ARP</span> : BOUCLE ou CHAINE</td></tr>
+        <tr><td>Partager une piste entre motifs (scène)</td><td>Page PISTES : garder <span class="b arp">ARP</span> + tourner <span class="k">PRESETS</span></td></tr>
+        <tr><td>Couper une piste dans un seul motif</td><td><span class="b env">ENV</span> deux fois (MIX) + une touche noire</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band" id="moteurs" style="padding-top:0">
+  <div class="wrap">
+    <h2 style="margin-bottom:10px">Les 15 moteurs et leurs 241 sons</h2>
+    <p class="lead" style="margin-bottom:12px">Un <strong>moteur</strong>, c'est la façon dont la FM-1 fabrique le son. Chaque moteur a ses <strong>sons d'usine</strong>, prêts à jouer.</p>
+    <ol class="howto">
+      <li>Choisis une piste avec <span class="k">ALGORITHM</span>, puis appuie sur <span class="b edit">EDIT</span> : c'est la page <strong>SON</strong>.</li>
+      <li>Tourne <span class="k">PRESETS</span> : les sons défilent un par un, dans l'ordre de cette liste. Après le dernier son d'un moteur arrive le premier du suivant, et après FM4 on revient à CARRÉ.</li>
+      <li>Musique arrêtée, chaque son joue une petite note quand il arrive. Encore mieux : lance <span class="b play">PLAY</span> sur un motif et tourne <span class="k">PRESETS</span> pendant qu'il joue.</li>
+      <li>Pour sauter un moteur entier : garde <span class="b arp">ARP</span> et tourne <span class="k">PRESETS</span>. Tu arrives sur le premier son du moteur (en gras ci-dessous). Ce bouton les range un peu autrement (BRUIT et FM4 à côté de CARRÉ, ONDE et FM) et s'arrête aux deux bouts.</li>
+    </ol>
+    <div class="engs">
+      <article class="eng" style="--c:var(--pink)"><header><b>1</b><h3>CARRÉ</h3><span>KAWA</span></header><p>Le son des vieux jeux vidéo : une onde carrée qui fait «&nbsp;bip&nbsp;». Parfait pour une mélodie.</p><p class="cnt">9 sons</p><ul><li>LEAD 25</li><li>BIP 12</li><li>CARRE 50</li><li>SUPER CARRE</li><li>PLUCK</li><li>LASER</li><li>PWM PAD</li><li>BASSE</li><li>SALE</li></ul></article>
+      <article class="eng" style="--c:var(--orange)"><header><b>2</b><h3>ONDE</h3><span>KAWA</span></header><p>Les petites ondes des consoles (NES, Game Boy) : des basses rondes, une flûte, un orgue.</p><p class="cnt">7 sons</p><ul><li>BASSE NES</li><li>BASSE GB</li><li>SCIE</li><li>FLUTE</li><li>ORGUE</li><li>VOIX</li><li>KICK TRI</li></ul></article>
+      <article class="eng" style="--c:var(--cyan)"><header><b>3</b><h3>FM</h3><span>KAWA</span></header><p>Le son brillant des claviers des années 80 : piano électrique, cloches, cuivres. <strong>Une seule piste à la fois.</strong> Dans ses réglages, on trouve en plus les 128 sons d'origine de la FM-1.</p><p class="cnt">12 sons</p><ul><li>PIANO TINE</li><li>CLOCHE</li><li>BASSE FM</li><li>CUIVRES</li><li>NAPPE</li><li>MARIMBA</li><li>ORGUE FM</li><li>GUITARE</li><li>LEAD CHIP</li><li>BASSE ACIDE</li><li>HOOVER</li><li>KALIMBA</li></ul></article>
+      <article class="eng" style="--c:var(--yellow)"><header><b>4</b><h3>KIT</h3><span>KAWA</span></header><p>Une batterie complète : chaque touche est un instrument (grosse caisse, caisse claire, charley…). Essaie plusieurs touches !</p><p class="cnt">9 sons</p><ul><li>KIT ACOUSTIQUE</li><li>KIT HIP HOP</li><li>KIT TECHNO</li><li>KIT DUB REGGAE</li><li>KIT LO-FI</li><li>KIT GAME BOY</li><li>KIT SNES</li><li>KIT PERCUS</li><li>KIT GABBER</li></ul></article>
+      <article class="eng" style="--c:var(--green)"><header><b>5</b><h3>ANALOG</h3><span>Skiff, SLOOP</span></header><p>Le synthé classique : deux oscillateurs et un filtre qui fait «&nbsp;ouaou&nbsp;». Des basses, des nappes, des leads.</p><p class="cnt">39 sons</p><ul><li>SAW LEAD</li><li>SOFT PAD</li><li>SQR BASS</li><li>PWM STR</li><li>ACID</li><li>SINE KEY</li><li>RAVE</li><li>SUB BASS</li><li>SYNTH PLUCK</li><li>SYNTH BRASS</li><li>WIND SWEEP</li><li>STRINGS</li><li>BONE FLUTE</li><li>WAR HORN</li><li>DARK STRINGS</li><li>NIGHT BASS</li><li>NEON LEAD</li><li>SUNSET PAD</li><li>HERO BRASS</li><li>SYN TOM</li><li>QUANTA</li><li>REESE</li><li>DRIVE BASS</li><li>HARD SYNC</li><li>SUB SAW</li><li>808 BOOM</li><li>808 DIRTY</li><li>808 SLIDE</li><li>ACID 303</li><li>PLUGG BASS</li><li>FUNK BASS</li><li>SYN BRASS</li><li>SUPERSAW</li><li>DARK STR</li><li>PAN FLUTE</li><li>FAT LEAD</li><li>MONO BASS</li><li>PWM LEAD</li><li>SAW BASS</li></ul></article>
+      <article class="eng" style="--c:var(--violet)"><header><b>6</b><h3>PHASE</h3><span>Skiff, JIANT, SLOOP</span></header><p>Façon Casio CZ : des sons qui changent de couleur pendant qu'ils jouent. Cuivres, orgue, cloches.</p><p class="cnt">16 sons</p><ul><li>PD BRASS</li><li>PD ORGAN</li><li>PD STRINGS</li><li>RESO</li><li>PD BELL</li><li>WIRE</li><li>NEUTRINO</li><li>PD BASS</li><li>SOFT KEYS</li><li>CZ BASS</li><li>CZ LEAD</li><li>CZ PAD</li><li>CZ RESO</li><li>CZ PIANO</li><li>SYN BASS</li><li>VOX PAD</li></ul></article>
+      <article class="eng" style="--c:var(--pink)"><header><b>7</b><h3>LOFI</h3><span>Skiff, SLOOP</span></header><p>Des ondes 8 bits toutes simples, comme une petite console de poche.</p><p class="cnt">11 sons</p><ul><li>PULSE LD</li><li>WAVE BASS</li><li>ARP 8BIT</li><li>WAVE LEAD</li><li>STEP LEAD</li><li>PHOTON</li><li>TRI BASS</li><li>CHIP BELL</li><li>NES BASS</li><li>CHIP CHORD</li><li>1BIT BEEP</li></ul></article>
+      <article class="eng" style="--c:var(--orange)"><header><b>8</b><h3>VOIX</h3><span>Skiff, JIANT, SLOOP</span></header><p>Des voyelles et des chœurs : «&nbsp;aaah&nbsp;», «&nbsp;ooouh&nbsp;», des moines… et même un robot qui parle.</p><p class="cnt">14 sons</p><ul><li>CHOIR AAH</li><li>VOX LEAD</li><li>WOW BASS</li><li>WHISPER</li><li>CRYPT CHOIR</li><li>MONK CHANT</li><li>DREAM CHOIR</li><li>ROBOT TALK</li><li>TALKBOX</li><li>HARMONICA</li><li>ROBOT</li><li>CHANT</li><li>TALK BOX 2</li><li>CANTORA</li></ul></article>
+      <article class="eng" style="--c:var(--cyan)"><header><b>9</b><h3>TRIO</h3><span>Skiff, SLOOP</span></header><p>Trois oscillateurs ensemble : des sons gros et puissants, des basses qui grondent.</p><p class="cnt">20 sons</p><ul><li>FAT BASS</li><li>ARP LEAD</li><li>SYNC LEAD</li><li>RING BELL</li><li>CHIP CHOIR</li><li>TURBO SYNC</li><li>NEON ARP</li><li>COLLIDER</li><li>DIRTY BASS</li><li>MIN STAB</li><li>MIN7 STAB</li><li>RAVE STAB</li><li>DUB CHORD</li><li>SAW PAD</li><li>ACCORDION</li><li>ENSEMBLE</li><li>80S POLY</li><li>SQR LEAD</li><li>POWER STAB</li><li>PULSE PAD</li></ul></article>
+      <article class="eng" style="--c:var(--yellow)"><header><b>10</b><h3>ORGUE</h3><span>Skiff, JIANT, SLOOP</span></header><p>Un orgue d'église, de jazz ou de rock, avec ses tirettes.</p><p class="cnt">17 sons</p><ul><li>FULL ORGAN</li><li>JAZZ PERC</li><li>GOSPEL</li><li>SOFT FLUTE</li><li>ROCK DRIVE</li><li>CATHEDRAL</li><li>PEDAL BASS</li><li>CLARINET</li><li>SOUL ORGAN</li><li>DIRTY B3</li><li>HOUSE ORGN</li><li>ROCK ORGAN</li><li>CHAPEL</li><li>DUB ORGAN</li><li>CHURCH</li><li>WAVE ORGAN</li><li>REED BASS</li></ul></article>
+      <article class="eng" style="--c:var(--green)"><header><b>11</b><h3>PHYS</h3><span>Skiff, SLOOP</span></header><p>Des vrais objets imités : cloches, marimba, harpe, tambour. <strong>4 pistes au plus.</strong></p><p class="cnt">16 sons</p><ul><li>BELL TREE</li><li>MARIMBA</li><li>PLUCK</li><li>BOWED METAL</li><li>KALIMBA</li><li>HAND DRUM</li><li>TOMS</li><li>DRONE STRING</li><li>HARP</li><li>HARPSICHORD</li><li>UPRIGHT</li><li>TANPURA</li><li>CHIMES</li><li>STEEL PAN</li><li>TABLA</li><li>CONGA</li></ul></article>
+      <article class="eng" style="--c:var(--violet)"><header><b>12</b><h3>CORDE</h3><span>JIANT</span></header><p>Une corde pincée, frappée ou frottée : guitare, harpe, koto, banjo… et même le larsen d'une guitare électrique.</p><p class="cnt">16 sons</p><ul><li>NYLON</li><li>STEEL GTR</li><li>HARP</li><li>KOTO</li><li>BANJO</li><li>PIANO</li><li>DULCIMER</li><li>MARIMBA</li><li>PLUCK BASS</li><li>BOWED</li><li>EBOW</li><li>FEEDBACK</li><li>SHOEGAZE</li><li>SQUEAL</li><li>METAL STR</li><li>INIT STRING</li></ul></article>
+      <article class="eng" style="--c:var(--pink)"><header><b>13</b><h3>ADD</h3><span>JIANT</span></header><p>On empile des sons tout purs pour fabriquer des orgues, des cloches, du verre, des gongs.</p><p class="cnt">16 sons</p><ul><li>ADD ORGAN</li><li>PRIME ORG</li><li>ADD SAW</li><li>HOLLOW</li><li>AIR PAD</li><li>QUINT</li><li>BELL</li><li>VIBES</li><li>GLASS</li><li>SUB ADD</li><li>SKIN TOM</li><li>SWELL</li><li>DRONE</li><li>GONG</li><li>RADIO</li><li>INIT ADD</li></ul></article>
+      <article class="eng" style="--c:var(--orange)"><header><b>14</b><h3>BRUIT</h3><span>SLOOP</span></header><p>Du souffle et du bruit : charleys, cymbales, vent, pluie, océan, explosion.</p><p class="cnt">17 sons</p><ul><li>CHARLEY</li><li>CAISSE</li><li>METAL</li><li>VAPEUR</li><li>EXPLOSION</li><li>CRASH</li><li>WIND</li><li>RAIN</li><li>NZ ARCADE</li><li>NZ METAL</li><li>OCEAN</li><li>VINYL</li><li>HISS</li><li>RISER</li><li>NZ SNARE</li><li>BITCRUSH</li><li>RADIO</li></ul></article>
+      <article class="eng" style="--c:var(--cyan)"><header><b>15</b><h3>FM4</h3><span>SLOOP</span></header><p>Une FM plus simple, à 4 opérateurs : pianos électriques, clochettes, boîte à musique, marimba.</p><p class="cnt">22 sons</p><ul><li>RHODES</li><li>DX RHODES</li><li>WURLI</li><li>CLAV</li><li>M1 PIANO</li><li>AFRO KEYS</li><li>TRAP BELL</li><li>MUSIC BOX</li><li>MARIMBA</li><li>KALIMBA</li><li>PLUGG BELL</li><li>GLASS PAD</li><li>FM BASS</li><li>STEEL DRUM</li><li>GLOCKEN</li><li>CELESTA</li><li>XYLOPHONE</li><li>HARP</li><li>BASS GTR</li><li>TUBE BELL</li><li>FM PLUCK</li><li>FM GRAND</li></ul></article>
+    </div>
+    <p class="foot">Les noms sont ceux qui s'affichent sur l'écran, certains en anglais. Liste tirée du firmware de Gabare 0.11.</p>
+    <p class="foot">Pour Gabare 0.11, d'après l'aide-mémoire de Gabare et le manuel de KAWA. Gabare est un firmware libre (GPL-3.0), un fork de KAWA d'Omnipotard, non affilié à M-VAVE.</p>
+  </div>
+</section>
+
+<script>
+{
+  const knob = (x,y,r,label,fill,ly) => `<g><circle cx="${x}" cy="${y+4}" r="${r}" fill="#00000040"/><circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#171226" stroke-width="4"/><circle cx="${x}" cy="${y}" r="${r*0.6}" fill="#2a2240"/><line x1="${x}" y1="${y-r*0.56}" x2="${x}" y2="${y-r*0.18}" stroke="#fff" stroke-width="4" stroke-linecap="round"/><text x="${x}" y="${ly ?? y+r+22}" text-anchor="middle" font-size="17" font-weight="800" fill="#2a2240">${label}</text></g>`;
+  const btns = [['FX','#ff78c8'],['SCL','#c8f05a'],['ENV','#62f29a'],['LFO','#ffd25a'],['EDIT','#3ed8ff'],['GLO','#ffa03c'],['HOME','#a98bff'],['SAVE','#6496ff'],['ARP','#8d86a0'],['SEQ','#ff6092'],['PLAY','#60ff96'],['REC','#ff4060']];
+  const btn = (x,y,w,l,c) => `<g><rect x="${x}" y="${y+4}" width="${w}" height="38" rx="9" fill="#00000055"/><rect x="${x}" y="${y}" width="${w}" height="38" rx="9" fill="${c}" stroke="#171226" stroke-width="3"/><text x="${x+w/2}" y="${y+25}" text-anchor="middle" font-size="17" font-weight="800" fill="${l==='REC'?'#fff':'#171226'}">${l}</text>${l==='PLAY'?`<circle class="blink" cx="${x+w-12}" cy="${y+12}" r="5" fill="#fff"/>`:''}</g>`;
+  const whites = 16, hasBlack = [0,1,2,4,5,7,8,9,11,12,14];
+  let s = `<svg viewBox="0 0 1000 540" role="img" aria-label="Dessin de la FM-1 avec Gabare à l'écran">`;
+  s += `<defs><linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf9ff"/><stop offset="1" stop-color="#ddd8ea"/></linearGradient><clipPath id="scr"><rect x="210" y="26" width="300" height="300" rx="8"/></clipPath></defs>`;
+  s += `<rect x="16" y="22" width="972" height="510" rx="30" fill="#00000055"/>`;
+  s += `<rect x="10" y="10" width="980" height="512" rx="30" fill="url(#bd)" stroke="#171226" stroke-width="4"/>`;
+  [['MASTER',52,70],['SELECT',148,70],['PRESETS',52,176],['ALGORITHM',148,176]].forEach(([l,x,y])=> s += knob(x,y,26,l,'#f1eef8'));
+  s += btn(14,262,78,'OCT−','#e4e0ee') + btn(108,262,78,'OCT+','#e4e0ee');
+  s += `<rect x="202" y="18" width="316" height="316" rx="14" fill="#171226"/>`;
+  s += `<image href="docs/img/gabare/son-phys.png" x="210" y="26" width="300" height="300" clip-path="url(#scr)" style="image-rendering:pixelated"/>`;
+  [['K1','#ff5a6e'],['K2','#ffd25a'],['K3','#62f29a'],['K4','#6496ff']].forEach(([l,c],i)=> s += knob(590+i*116,64,28,l,c));
+  btns.forEach(([l,c],i)=>{ const col=i%6,row=(i/6)|0; s += btn(536+col*75,150+row*62,68,l,c); });
+  s += `<text x="976" y="318" text-anchor="end" font-size="28" font-weight="800" fill="#2a2240" font-family="Baloo 2, sans-serif">FM-1</text>`;
+  const x0=30,y0=360,w=940,h=148,kw=w/whites;
+  for(let i=0;i<whites;i++){ const x=x0+i*kw; s += `<rect x="${x+1.5}" y="${y0}" width="${kw-3}" height="${h}" rx="7" fill="#fff" stroke="#171226" stroke-width="2.5"/><text x="${x+kw/2}" y="${y0+h-12}" text-anchor="middle" font-size="16" font-weight="800" fill="#5e5870">${i+1}</text>`; }
+  hasBlack.forEach(i=>{ const bw=kw*0.6,x=x0+(i+1)*kw-bw/2; s += `<rect x="${x}" y="${y0-1}" width="${bw}" height="${h*0.56}" rx="5" fill="#171226"/><rect x="${x+4}" y="${y0-1}" width="${bw-8}" height="${h*0.5}" rx="4" fill="#2f2843"/>`; });
+  s += `</svg>`;
+  document.getElementById('fm1').innerHTML = s;
+}
+</script>
+</body>
+</html>

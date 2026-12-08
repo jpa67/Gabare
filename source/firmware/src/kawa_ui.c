@@ -34,7 +34,9 @@ static uint8_t brush_vol[NTRK] = {12, 12, 12, 12, 12, 12}, brush_fx[NTRK], brush
 static uint32_t fx_down_ms, home_down_ms, save_down_ms, boot_ms, last_input_ms;
 static uint8_t home_held, save_held, save_did, fx_down;
 static void preset_commit(void);
-static uint8_t pre_cand = 0xFF, pre_cand_t;     /* an edited sound: the factory sound PRESETS is showing, OCT+ loads it */
+#define PRE_NONE 0xFFFFu
+static uint16_t pre_cand = PRE_NONE;           /* an edited sound: the factory sound PRESETS is showing, OCT+ loads it */
+static uint8_t pre_cand_t;
 static uint32_t pre_cand_ms;
 static uint8_t song_empty;                      /* nothing written anywhere (the first-start hint) */
 static uint8_t play_from_top;
@@ -68,7 +70,8 @@ static char knob_lab[4][24];                    /* what each knob does on this p
 static char help_lab[4][24];
 #define MASTER NTRK                             /* MIX: the strip after the tracks */
 
-static struct { uint8_t lang, theme; int8_t oct; uint8_t clock, font, metro, mvol, arate, aoct, agate, aswing, achance, mchan; } set;
+static struct { uint8_t lang, theme; int8_t oct; uint8_t clock, font, metro, mvol, arate, aoct, agate, aswing, achance, mchan;
+                uint8_t one_core; } set;          /* ((0.10) one_core: 1 = the second core left off; 0, the default: two) */
                                                                                           /* ((Gabare) arate aoct agate: the
                                                                                           * arpeggiator's; (0.9) aswing achance: ARPEGGIO 2's) */   /* kept in the settings sector (0.2 kept
                                                                                           * the first four bytes, 0.4 five) */
@@ -464,7 +467,7 @@ static void draw_lane_head(void)
     for (t = 0; t < NTRK; t++) {
         int32_t x = lane_x(t), w = lane_w(t);
         uint16_t c = TRK_COL[t];
-        int muted = (prj.mute | live_mute) >> t & 1u, foc = t == trk();
+        int muted = (prj.scn_mute[ui_pat] | live_mute) >> t & 1u, foc = t == trk();
         g_rect(x, 20, w - 1, 11, muted ? C_BG2 : g_mix(C_BG, c, foc ? 200 : 70));
         if (foc) {
             g_icon(x + 3, 22, ENGINE_ICON[ENG(t)], C_INK, 1);
@@ -473,6 +476,19 @@ static void draw_lane_head(void)
         } else
             g_icon(x + 6, 22, ENGINE_ICON[ENG(t)], muted ? C_FAINT : c, 1);
         if (muted) g_rect(x + 2, 25, w - 5, 1, C_REC);
+        {                                       /* ((Gabare 0.11) a shared column: the chain, and (focused) the pattern */
+            uint32_t g = prj.scn_src[ui_pat][t];   /* that stands for it when it is another's) */
+            if (g != ui_pat || scn_others(ui_pat, t)) {
+                uint16_t lc = g != ui_pat ? C_GOLD : C_MID;
+                if (foc && g != ui_pat) {
+                    fmt_u(s, g + 1u, 2);
+                    g_rect(x + w - 25, 20, 24, 11, g_mix(C_BG, c, 200));
+                    g_icon(x + w - 24, 22, ICO_CHAIN, lc, 1);
+                    g_text(x + w - 14, 20, s, lc, T_CROP | T_BOLD);
+                } else
+                    g_icon(x + (foc ? w - 11 : 16), 22, ICO_CHAIN, lc, 1);
+            }
+        }
     }
     g_rect(LIVE_X, 20, 240 - LIVE_X, 11, C_BG2);
     s[0] = '+';                                 /* the rows a note jumps when written (REC held + SELECT) */
@@ -908,14 +924,14 @@ static void draw_sound(void)
         trk_name(t, s);
         g_text(16, 22, s, C_INK, T_CROP | T_BOLD);
         s[0] = 0;
-        if (pre_cand != 0xFF && pre_cand_t == t) {   /* an edited sound: the next factory sound, to load with OCT+ */
+        if (pre_cand != PRE_NONE && pre_cand_t == t) {   /* an edited sound: the next factory sound, to load with OCT+ */
             str_cat(s, PRESETS[pre_cand % NPRESET].name[lang]);
             s[11] = 0;
             str_cat(s, "?");
             g_text(90, 22, s, C_GOLD, T_CROP | T_BOLD);
             g_text(90 + g_text_w(s) + 6, 22, "OCT+", KNOB_COL[3], T_CROP | T_BOLD);
         } else {
-            str_cat(str_cat(s, PRESETS[prj.snd[t].preset % NPRESET].name[lang]), sound_is_preset(t) ? "" : "*");
+            str_cat(str_cat(s, PRESETS[snd_preset(t)].name[lang]), sound_is_preset(t) ? "" : "*");
             s[15] = 0;                          /* (14 letters and the '*': up to x = 210) */
             g_text(90, 22, s, C_TXT, T_CROP);
         }
@@ -1155,7 +1171,7 @@ static void draw_mix(void)
         const int8_t *p = prj.snd[t].p;
         int32_t x = (int32_t)t * 34, h, vy;
         uint16_t col = TRK_COL[t];
-        int muted = (prj.mute | live_mute) >> t & 1u;
+        int muted = (prj.scn_mute[ui_pat] | live_mute) >> t & 1u;
         if (t == cur_trk) { g_frame(x + 1, 21, 32, 202, C_WHITE); g_frame(x + 2, 22, 30, 200, C_WHITE); }
         g_icon(x + 13, 25, ENGINE_ICON[ENG(t)], muted ? C_FAINT : col, 1);
         h = meter_h(level[t], 126);
@@ -1793,7 +1809,11 @@ static void draw_proj(void)
     uint16_t pc = PAGE_COL[PG_PROJ];
     if (g_vis(20, 204)) g_rect(0, 20, 240, 204, C_BG);
     if (g_vis(20, 22)) {                        /* the song: its name, saved or not, its slot */
-        g_text(6, 24, prj.name, C_GOLD, T_CROP | T_BOLD);
+        if (pm_state == PMS_SLOT)               /* ((Gabare 0.12) eight slots: what OCT+ will do, on the song's line) */
+            g_text(6, 24, pm_act == PM_LOAD ? TR("CHARGER DE :", "LOAD FROM:", "CARGAR DE:") : TR("SAUVER DANS :", "SAVE INTO:", "GUARDAR EN:"),
+                   C_GOLD, T_CROP | T_BOLD);
+        else
+            g_text(6, 24, prj.name, C_GOLD, T_CROP | T_BOLD);
         s[0] = 0;
         if (proj_cur < NSLOT) { s[0] = '['; fmt_u(s + 1, proj_cur, 0); str_cat(s, "]"); }
         else str_cat(s, "[-]");
@@ -1817,19 +1837,17 @@ static void draw_proj(void)
             }
         }
     } else if (pm_state == PMS_SLOT) {
-        g_text(8, 46, pm_act == PM_LOAD ? TR("CHARGER DE :", "LOAD FROM:", "CARGAR DE:") : TR("SAUVER DANS :", "SAVE INTO:", "GUARDAR EN:"),
-               C_MID, T_CROP);
         for (k = 0; k < NSLOT; k++) {
-            int32_t y = 62 + (int32_t)k * 34;
+            int32_t y = 44 + (int32_t)k * 19;   /* ((Gabare 0.12) eight slots: rows of 19 px, above OCT+ / OCT- (200) */
             int on = k == pm_slot, off = pm_act != PM_LOAD && k == 0u;
-            if (!g_vis(y, 30)) continue;
-            g_rrect(6, y, 228, 30, on ? g_mix(C_BG2, pc, 120) : C_BG2);
-            if (on) g_frame(6, y, 228, 30, C_WHITE);
+            if (!g_vis(y, 18)) continue;
+            g_rrect(6, y, 228, 18, on ? g_mix(C_BG2, pc, 120) : C_BG2);
+            if (on) g_frame(6, y, 228, 18, C_WHITE);
             s[0] = 0;
             if (k == 0u) str_cat(s, "AUTO");
             else fmt_u(s, k, 0);
-            g_text(14, y + 9, s, off ? C_RULE : C_MID, T_CROP | T_BOLD);
-            g_text(62, y + 9, names_ok[k] ? slot_name[k] : TR("- VIDE -", "- EMPTY -", "- VACIO -"),
+            g_text(14, y + 1, s, off ? C_RULE : C_MID, T_CROP | T_BOLD);
+            g_text(62, y + 1, names_ok[k] ? slot_name[k] : TR("- VIDE -", "- EMPTY -", "- VACIO -"),
                    off ? C_RULE : names_ok[k] ? C_TXT : C_FAINT, T_CROP);
         }
     } else if (pm_state == PMS_NAME) {
@@ -2000,7 +2018,14 @@ static void draw_opt(void)
         str_cat(c, set.mchan ? TR("  CANAUX", "  CHANNELS", "  CANALES") : TR("  CURSEUR", "  CURSOR", "  CURSOR"));
         g_text_c(120, 184, c, set.clock || set.mchan ? KNOB_COL[2] : C_FAINT, T_CROP);
     }
-    g_text_c(120, 197, "GABARE " APP_VER " BETA - KAWA", C_MID, T_CROP);   /* ((Gabare 0.9) its version, not KAWA's) */
+    {                                           /* ((Gabare 0.9) its version, not KAWA's; (0.10) and its cores) */
+        int two = C1_ON() && !c1_off;
+        char c[40];
+        c[0] = 0;
+        str_cat(c, "GABARE " APP_VER " BETA  ");
+        str_cat(c, two ? TR("2 COEURS", "2 CORES", "2 NUCLEOS") : TR("1 COEUR", "1 CORE", "1 NUCLEO"));
+        g_text_c(120, 197, c, two ? C_GO : C1_GAVE_UP() ? C_REC : C_MID, T_CROP);
+    }
     {                                           /* the audio interrupt's load (for the beta's testers) */
         char c[32];
         c[0] = 0;
@@ -2019,38 +2044,38 @@ static void draw_opt(void)
 /* ---- HELP (HOME held): what the knobs, the encoders and the keys do on the page it was held on */
 typedef struct { const char *e[3], *l[3]; } help_t;
 static const help_t HELP[LANG_N][PG_HELP] = {
-    {{{"LIGNE", "PISTE", "MOTIF"}, {"REC+SEL: SAUT  ARP+SEL: LIGNE", "SAVE TENU: LES OUTILS", "ARP + K3 K4: LE 2E EFFET"}},
+    {{{"LIGNE", "PISTE", "MOTIF"}, {"REC+SEL: SAUT  ARP+SEL: LIGNE", "ARP+PRESETS: COLONNE PARTAGEE", "ARP + K3 K4: LE 2E EFFET"}},
      {{"PAGE DE 16 PAS", "PISTE", "MOTIF"}, {"BLANCHES: PAS OUI/NON", "NOIRES: LA PISTE", "OCT-/OCT+: 16, 32, 64 PAS"}},
      {{"PAGE SUIVANTE", "PISTE", "USINE / CURSEUR"}, {"MODIFIE: PRESETS PUIS OCT+", "ARP+PRESETS: LE MOTEUR", "ANNULER: SAVE+OCT- LE RAMENE"}},
      {{"ENV / MIX", "PISTE", "-"}, {"ENV ENCORE: LE MIX", "TOUCHES: ECOUTER"}},
-     {{"ENV / MIX", "PISTE / MASTER", "-"}, {"NOIRES: MUET  ARP+NOIRE: SOLO", "APRES LA 6: LE MASTER"}},
+     {{"ENV / MIX", "PISTE / MASTER", "-"}, {"NOIRES: MUET DANS LA SCENE", "ARP+NOIRE: SOLO", "APRES LA 6: LE MASTER"}},
      {{"-", "PISTE", "MOTIF"}, {"BLANCHE: UN OUTIL", "SCL: GAMME, PUIS MAGIE", "SAVE TENU: LES OUTILS"}},
      {{"-", "PISTE", "MOTIF"}, {"UNE TOUCHE: LA TONIQUE", "VERROU: NOTES DE LA GAMME", "SCL ENCORE: MAGIE"}},
      {{"GROOVE, OPTIONS", "ENTREE", "SON MOTIF"}, {"BLANCHE: MOTIF  K3: X FOIS", "OCT+ AJOUTE  OCT- ENLEVE", "REC: LA BOUCLE REVIENT ICI"}},
      {{"CHOIX", "-", "-"}, {"OCT+: OK   OCT-: RETOUR", "SAVE PUIS OCT+: SAUVER VITE"}},
-     {{"CHAINE / GROOVE", "METRONOME", "VOLUME CLIC"}, {"K1-K4: THEME LANGUE HORLOGE", "POLICE: TOUS GARDES", "GLO: RETOUR A LA CHAINE"}},
+     {{"CHAINE / GROOVE", "METRONOME", "VOLUME CLIC"}, {"K1-K4: THEME LANGUE HORLOGE", "ARP+PRESETS: 1 OU 2 COEURS", "GLO: RETOUR A LA CHAINE"}},
      {{"ENVOIS/LIVE/FILTRE", "PISTE", "MOTIF"}, {"FX TENU + BLANCHES", "OCT: 4 BANQUES  NOIRES: MUETS", "DETRUIT, BEAT: K2 INTENSITE"}}},
-    {{{"ROW", "TRACK", "PATTERN"}, {"REC+SEL: STEP  ARP+SEL: ROW", "SAVE HELD: THE TOOLS", "ARP + K3 K4: THE 2ND FX"}},
+    {{{"ROW", "TRACK", "PATTERN"}, {"REC+SEL: STEP  ARP+SEL: ROW", "ARP+PRESETS: SHARED COLUMN", "ARP + K3 K4: THE 2ND FX"}},
      {{"16 STEPS PAGE", "TRACK", "PATTERN"}, {"WHITE KEYS: STEPS ON/OFF", "BLACK KEYS: THE TRACK", "OCT-/OCT+: 16, 32, 64 STEPS"}},
      {{"NEXT PAGE", "TRACK", "FACTORY / CURSOR"}, {"EDITED: PRESETS, THEN OCT+", "ARP+PRESETS: THE ENGINE", "UNDO: SAVE+OCT- BRINGS IT BACK"}},
      {{"ENV / MIX", "TRACK", "-"}, {"ENV AGAIN: THE MIX", "KEYS: LISTEN"}},
-     {{"ENV / MIX", "TRACK / MASTER", "-"}, {"BLACK: MUTE  ARP+BLACK: SOLO", "PAST TRACK 6: MASTER"}},
+     {{"ENV / MIX", "TRACK / MASTER", "-"}, {"BLACK: MUTE IN THE SCENE", "ARP+BLACK: SOLO", "PAST TRACK 6: MASTER"}},
      {{"-", "TRACK", "PATTERN"}, {"WHITE KEY: A TOOL", "SCL: SCALE, THEN MAGIC", "SAVE HELD: THE TOOLS"}},
      {{"-", "TRACK", "PATTERN"}, {"A KEY: THE ROOT", "LOCK: NOTES OF THE SCALE", "SCL AGAIN: MAGIC"}},
      {{"GROOVE, OPTIONS", "ENTRY", "ITS PATTERN"}, {"WHITE KEY: PATTERN K3: TIMES", "OCT+ ADD  OCT- DELETE", "REC: LOOP BACK TO HERE"}},
      {{"CHOICE", "-", "-"}, {"OCT+: OK   OCT-: BACK", "SAVE THEN OCT+: QUICK SAVE"}},
-     {{"SONG / GROOVE", "METRONOME", "CLICK VOLUME"}, {"K1-K4: THEME LANG CLOCK FONT", "ALL OF THEM ARE KEPT", "GLO: BACK TO THE SONG"}},
+     {{"SONG / GROOVE", "METRONOME", "CLICK VOLUME"}, {"K1-K4: THEME LANG CLOCK FONT", "ARP+PRESETS: 1 OR 2 CORES", "GLO: BACK TO THE SONG"}},
      {{"SENDS/LIVE/FILTER", "TRACK", "PATTERN"}, {"HOLD FX + WHITE KEYS", "OCT: 4 BANKS  BLACK: MUTES", "DESTROY, BEAT: K2 INTENSITY"}}},
-    {{{"FILA", "PISTA", "PATRON"}, {"REC+SEL: SALTO  ARP+SEL: FILA", "SAVE PULSADO: HERRAMIENTAS", "ARP + K3 K4: EL 2O EFECTO"}},
+    {{{"FILA", "PISTA", "PATRON"}, {"REC+SEL: SALTO  ARP+SEL: FILA", "ARP+PRESETS: COLUMNA COMPARTIDA", "ARP + K3 K4: EL 2O EFECTO"}},
      {{"PAGINA DE 16", "PISTA", "PATRON"}, {"BLANCAS: PASOS SI/NO", "NEGRAS: LA PISTA", "OCT-/OCT+: 16, 32, 64 PASOS"}},
      {{"PAG. SIGUIENTE", "PISTA", "FABRICA / CURSOR"}, {"EDITADO: PRESETS Y OCT+", "ARP+PRESETS: EL MOTOR", "DESHACER: SAVE+OCT- LO VUELVE"}},
      {{"ENV / MEZCLA", "PISTA", "-"}, {"ENV OTRA VEZ: LA MEZCLA", "TECLAS: ESCUCHAR"}},
-     {{"ENV / MEZCLA", "PISTA / MASTER", "-"}, {"NEGRAS: MUTE  ARP+NEGRA: SOLO", "TRAS LA 6: EL MASTER"}},
+     {{"ENV / MEZCLA", "PISTA / MASTER", "-"}, {"NEGRAS: MUTE EN LA ESCENA", "ARP+NEGRA: SOLO", "TRAS LA 6: EL MASTER"}},
      {{"-", "PISTA", "PATRON"}, {"BLANCA: UNA HERRAMIENTA", "SCL: ESCALA, LUEGO MAGIA", "SAVE PULSADO: HERRAMIENTAS"}},
      {{"-", "PISTA", "PATRON"}, {"UNA TECLA: LA TONICA", "FIJA: NOTAS DE LA ESCALA", "SCL OTRA VEZ: MAGIA"}},
      {{"GROOVE, OPCIONES", "ENTRADA", "SU PATRON"}, {"BLANCA: PATRON  K3: VECES", "OCT+ ANADE  OCT- QUITA", "REC: EL BUCLE VUELVE AQUI"}},
      {{"ELECCION", "-", "-"}, {"OCT+: OK   OCT-: VOLVER", "SAVE Y OCT+: GUARDAR RAPIDO"}},
-     {{"CANCION / GROOVE", "METRONOMO", "VOLUMEN CLIC"}, {"K1-K4: TEMA IDIOMA RELOJ FUENTE", "TODO SE GUARDA", "GLO: VOLVER A LA CANCION"}},
+     {{"CANCION / GROOVE", "METRONOMO", "VOLUMEN CLIC"}, {"K1-K4: TEMA IDIOMA RELOJ FUENTE", "ARP+PRESETS: 1 O 2 NUCLEOS", "GLO: VOLVER A LA CANCION"}},
      {{"ENVIOS/LIVE/FILTRO", "PISTA", "PATRON"}, {"FX PULSADO + BLANCAS", "OCT: 4 BANCOS  NEGRAS: MUTE", "DESTRUYE, BEAT: K2 INTENSIDAD"}}}};
 static const help_t HELP_SEND[LANG_N] = {   /* the first page of FX */
     {{"ENVOIS / LIVE", "PISTE", "-"}, {"K1 SATURE  K2 ECHO  K3 REVERB", "0: RIEN, PAR PISTE", "FX ENCORE: LES EFFETS LIVE"}},
@@ -2143,6 +2168,12 @@ static void draw_help(void)
  * engines), its stars that twinkle, notes rising; KAWA's title and credit stay */
 static const uint8_t BOOT_STAR[4][2] = {{40, 12}, {22, 50}, {204, 96}, {228, 106}};
 #define BOOT_NSTAR 4u
+/* ((Gabare 0.12) the firmwares Gabare takes its code or its ideas from (README, LICENSING.md); the last, LOOM-8, gave
+ * the scenes' idea, no code */
+static const char *const BOOT_SRC[][2] = {
+    {"KAWA", " by Omnipotard"}, {"Dinghy", " by zvenson"}, {"Felucca", " by Hugelton"}, {"Skiff", " by illuminus5"},
+    {"JIANT", " by Juan Jiant"}, {"SLOOP", " by isod89"}, {"Melodee", " by Kerem Kilic"}, {"LOOM-8", ": scenes"}};
+#define BOOT_NSRC ((uint32_t)(sizeof BOOT_SRC / sizeof BOOT_SRC[0]))
 static void g_text_sh(int32_t x, int32_t y, const char *s, uint16_t c, uint32_t mode)   /* with a shadow */
 {
     g_text(x + 1, y + 1, s, RGB(8, 6, 20), mode);
@@ -2170,12 +2201,11 @@ static void draw_boot(void)
     g_text_l(233 - 96 + 1, 9, "GABARE", RGB(8, 6, 20));   /* (Gabare: KAWA's tracker, Skiff's engines; their credits stay) */
     g_text_l(233 - 96, 8, "GABARE", C_WHITE);
     g_text_sh(233 - g_text_w("Pocket Tracker"), 44, "Pocket Tracker", C_GOLD, T_BOLD);
-    g_text_sh(233 - g_text_w("KAWA by Omnipotard"), 60, "KAWA by Omnipotard", C_TXT, 0);
-    {
-        const char *m = TR("+ MOTEURS DE SKIFF", "+ SKIFF'S ENGINES", "+ MOTORES DE SKIFF");
-        const char *j = TR("ET DE JIANT", "AND JIANT'S", "Y DE JIANT");   /* (Gabare: CORDE, ADD) */
-        g_text_sh(233 - g_text_w(m), 76, m, C_TXT, 0);
-        g_text_sh(233 - g_text_w(j), 92, j, C_TXT, 0);
+    for (i = 0; i < BOOT_NSRC; i++) {           /* ((Gabare 0.12) where Gabare comes from: the project in gold, who made it */
+        const char *n = BOOT_SRC[i][0], *w = i + 1u == BOOT_NSRC ? TR(BOOT_SRC[i][1], "'s scenes", ": escenas") : BOOT_SRC[i][1];
+        int32_t y = 60 + (int32_t)i * 16, x = 233 - g_text_w(n) - g_text_w(w);
+        g_text_sh(x, y, n, C_GOLD, 0);
+        g_text_sh(x + g_text_w(n), y, w, C_TXT, 0);
     }
     g_rrect(4, 224, 44, 14, C_REC);
     g_text(8, 224, "BETA", C_WHITE, T_CROP | T_BOLD);
@@ -2567,7 +2597,7 @@ static void knob(uint32_t i, int32_t d)
         break;
     case PG_SOUND: {
         uint32_t sp = sp_at(t, snd_page);
-        pre_cand = 0xFF;                        /* (a knob: the factory sound shown is dropped, the sound stays) */
+        pre_cand = PRE_NONE;                        /* (a knob: the factory sound shown is dropped, the sound stays) */
         if (sp == SP_TABLE) { undo_push_snd(t, 1); table_turn(t, i, d); break; }
         if (sp == SP_OP || sp == SP_OPENV) {    /* an operator of the FM track */
             uint32_t k = (sp == SP_OP ? OPK_LEVEL : OPK_ATT) + i;
@@ -2854,7 +2884,7 @@ static void undo_do(int redo)                   /* UNDO or REDO: a pattern or a 
         uint32_t t = (uint32_t)p & 7u;
         cur_trk = (uint8_t)t;
         if (snd_page >= sp_n(t)) snd_page = 0;
-        pre_cand = 0xFF;
+        pre_cand = PRE_NONE;
         s[0] = 0;
         fmt_u(str_cat(s, redo ? TR("REFAIT: SON ", "REDONE: SOUND ", "REHECHO: SONIDO ")
                               : TR("ANNULE: SON ", "UNDONE: SOUND ", "DESHECHO: SONIDO ")), t + 1u, 0);
@@ -2993,9 +3023,9 @@ static void button_down(uint32_t b)
         if (save_held) {                        /* SAVE held: OCT- undo, OCT+ redo */
             save_did = 1;
             undo_do(d > 0);
-        } else if (page == PG_SOUND && pre_cand != 0xFF) {   /* a factory sound is shown: OCT+ loads it, OCT- keeps the sound */
+        } else if (page == PG_SOUND && pre_cand != PRE_NONE) {   /* a factory sound is shown: OCT+ loads it, OCT- keeps the sound */
             if (d > 0) preset_commit();
-            else { pre_cand = 0xFF; toast(TR("GARDE", "KEPT", "CONSERVADO")); }
+            else { pre_cand = PRE_NONE; toast(TR("GARDE", "KEPT", "CONSERVADO")); }
         } else if (page == PG_FX) { fx_bank = (uint8_t)clampi(fx_bank + d, 0, NLBANK - 1); lfx_keys = 0; kg_keys_set(0); }
         else if (page == PG_FILT) kf_note = (uint8_t)clampi(kf_note + d * 12, 12, 124);
         else if (page == PG_FXSEQ) fs_half = (uint8_t)(d > 0 && plen() > 16u);
@@ -3164,8 +3194,9 @@ static void keys_input(void)
             if (bl >= 0) {
                 if (dn && bl < (int32_t)NTRK) {     /* a black key mutes its track; ARP held + it: solo */
                     uint8_t solo = (uint8_t)(((1u << NTRK) - 1u) & ~(1u << bl));
-                    if (arp_held) { arp_turned = 1; prj.mute = prj.mute == solo ? 0 : solo; }
-                    else prj.mute ^= (uint8_t)(1u << bl);
+                    uint8_t *m = &prj.scn_mute[ui_pat];   /* ((Gabare 0.11) the scene on the screen's) */
+                    if (arp_held) { arp_turned = 1; *m = *m == solo ? 0 : solo; }
+                    else *m ^= (uint8_t)(1u << bl);
                     touched();
                 }
             }
@@ -3220,17 +3251,17 @@ static void preset_load(uint32_t t, uint32_t k, int own_step)
 static void preset_commit(void)
 {
     uint32_t t = pre_cand_t;
-    if (pre_cand == 0xFF || t >= NTRK) return;
-    if (!eng_free(t, PRESETS[pre_cand].engine)) { toast(eng_refusal(PRESETS[pre_cand].engine)); pre_cand = 0xFF; return; }
+    if (pre_cand == PRE_NONE || t >= NTRK) return;
+    if (!eng_free(t, PRESETS[pre_cand].engine)) { toast(eng_refusal(PRESETS[pre_cand].engine)); pre_cand = PRE_NONE; return; }
     preset_load(t, pre_cand, 1);
-    pre_cand = 0xFF;
+    pre_cand = PRE_NONE;
     toast(TR("CHARGE", "LOADED", "CARGADO"));
 }
 static void preset_turn(int32_t d)
 {
     uint32_t t = trk(), k, from;
-    int showing = pre_cand != 0xFF && pre_cand_t == t;
-    from = showing ? pre_cand : prj.snd[t].preset;
+    int showing = pre_cand != PRE_NONE && pre_cand_t == t;
+    from = showing ? pre_cand : snd_preset(t);
     if (arp_held) {                             /* the engine */
         int32_t ne = (int32_t)eng_pos(PRESETS[from % NPRESET].engine) + (d > 0 ? 1 : -1);   /* ((0.9) in ENG_ORDER) */
         uint32_t e;
@@ -3250,12 +3281,12 @@ static void preset_turn(int32_t d)
     }
     if (!sound_is_preset(t)) {                  /* edited: only shown */
         if (!showing) toast(TR("OCT+: CHARGER", "OCT+: LOAD IT", "OCT+: CARGAR"));
-        pre_cand = (uint8_t)k;
+        pre_cand = (uint16_t)k;
         pre_cand_t = (uint8_t)t;
         pre_cand_ms = fm1_ms;
         return;
     }
-    pre_cand = 0xFF;
+    pre_cand = PRE_NONE;
     preset_load(t, k, 0);
 }
 
@@ -3347,6 +3378,33 @@ static void draw_pc(void)
     if (pc_last[0]) g_text(8, 134, pc_last, C_GOLD, T_BOLD | T_CROP);
     g_text(8, 196, TR("HOME TENU 2 S: SORTIR", "HOLD HOME 2 S: EXIT", "HOME 2 S: SALIR"), C_FAINT, T_CROP);
     hint_none(0); hint_none(1); hint_none(2); hint_none(3);   /* (the knobs are the computer's) */
+}
+
+/* (Gabare 0.11) ARP + PRESETS on TRACKS: the cursor's track plays its own column, or the one of another pattern (the
+ * patterns that have something on this track, one a group); one undo step a while, its rows taken back with it */
+static void scn_turn(int32_t d)
+{
+    uint32_t p = ui_pat, t = trk(), at = prj.scn_src[p][t], k;
+    char s[24];
+    for (k = 1; k <= NPAT; k++) {
+        uint32_t q = (uint32_t)((int32_t)at + (d > 0 ? (int32_t)k : -(int32_t)k) + (int32_t)NPAT * 2) % NPAT, r, any = 0;
+        if (q == at) break;
+        if (q != p) {
+            if (prj.scn_src[q][t] != q) continue;   /* (a group: by the pattern that stands for it) */
+            for (r = 0; r < NROW && !any; r++) any = prj.pat[q].c[r][t].note || prj.pat[q].c[r][t].fx || prj.pat[q].c[r][t].fx2;
+            if (!any) continue;
+        } else if (at == p)
+            continue;
+        undo_push_merge(p, 1);
+        scn_link(p, t, q);
+        s[0] = (char)('1' + t);
+        s[1] = 0;
+        if (q == p) str_cat(s, TR(": SA COLONNE", ": ITS OWN", ": LA SUYA"));
+        else { str_cat(s, TR(": JOUE P", ": PLAYS P", ": TOCA P")); fmt_u(s + str_len(s), q + 1u, 2); }
+        toast(s);
+        return;
+    }
+    toast(TR("RIEN A PARTAGER", "NOTHING TO SHARE", "NADA QUE COMPARTIR"));
 }
 
 static void ui_input(void)
@@ -3482,6 +3540,19 @@ static void ui_input(void)
                 follow = 0;
                 touched();
             }
+        } else if (page == PG_TRACK && arp_held) {   /* ((Gabare 0.11) ARP + PRESETS on TRACKS: the column the track plays */
+            arp_turned = 1;
+            scn_turn(d);
+        } else if (page == PG_OPT && arp_held) {   /* (0.10) ARP + PRESETS on OPTIONS: one core or two */
+            arp_turned = 1;
+            if ((uint8_t)(d < 0) != set.one_core) {
+                set.one_core = (uint8_t)(d < 0);
+                c1_off = set.one_core;          /* (off at once; on again: at the next power-on) */
+                set_changed();
+                toast(set.one_core ? TR("1 COEUR", "1 CORE", "1 NUCLEO")
+                      : C1_ON() ? TR("2 COEURS", "2 CORES", "2 NUCLEOS")
+                                : TR("2 COEURS AU DEMARRAGE", "2 CORES AT NEXT START", "2 NUCLEOS AL ARRANCAR"));
+            }
         } else if (page == PG_OPT) {            /* PRESETS on OPTIONS: the click's volume (you hear it) */
             set.mvol = (uint8_t)clampi((int32_t)set.mvol + d, 0, 2);
             set_changed();
@@ -3530,14 +3601,14 @@ static void ui_leds(void)
         for (i = 0; i < 16u; i++)
             led(KEY_LED(KEY_OF_WHITE[i]), (fx_bank >= 2u ? kg_on == (int8_t)((fx_bank - 2u) * 16u + i)
                                                           : (lfx_on >> (fx_bank * 16u + i) & 1u)) ? 2u : 1u);
-        for (i = 0; i < NTRK; i++) led(KEY_LED(KEY_OF_BLACK[i]), ((prj.mute | live_mute) >> i & 1u) ? 2u : 1u);
+        for (i = 0; i < NTRK; i++) led(KEY_LED(KEY_OF_BLACK[i]), ((prj.scn_mute[ui_pat] | live_mute) >> i & 1u) ? 2u : 1u);
         break;
     case PG_MAGIC:
         for (i = 0; i < 16u; i++) led(KEY_LED(KEY_OF_WHITE[i]), 1);
         for (i = 0; i < NTRK; i++) led(KEY_LED(KEY_OF_BLACK[i]), i == t ? 2u : 1u);
         break;
     case PG_MIX:
-        for (i = 0; i < NTRK; i++) led(KEY_LED(KEY_OF_BLACK[i]), (prj.mute >> i & 1u) ? 2u : 1u);
+        for (i = 0; i < NTRK; i++) led(KEY_LED(KEY_OF_BLACK[i]), (prj.scn_mute[ui_pat] >> i & 1u) ? 2u : 1u);
         break;
     case PG_SONG: case PG_PROJ:
         for (i = 0; i < 16u; i++) led(KEY_LED(KEY_OF_WHITE[i]), 1);
@@ -3713,6 +3784,26 @@ static void app_poll(void)
 /* ================================================================ the main loop */
 static void kw_boot(void);
 static void kw_poll(void);
+static uint32_t kw_rx_tenth(void);
+static uint32_t rx_tenth = 0xFFu;               /* ((Gabare 0.12) the reception screen: the tenth shown */
+
+static void draw_rx(void)                       /* ((Gabare 0.12) a song coming from the computer: its progress. Never */
+{                                               /* reads prj (half written); rx_tenth only */
+    const char *m = TR("RECEPTION DU MORCEAU", "RECEIVING THE SONG", "RECIBIENDO LA CANCION");
+    const char *u = TR("NE DEBRANCHE PAS", "DO NOT UNPLUG", "NO DESCONECTES");
+    char s[8];
+    int32_t w = (int32_t)(200u * (rx_tenth > 10u ? 10u : rx_tenth) / 10u);
+    g_rect(0, 0, 240, 240, C_BG);
+    g_text_c(120, 70, m, C_WHITE, T_CROP | T_BOLD);
+    g_rect(18, 108, 204, 16, C_RULE);
+    g_rect(20, 110, 200, 12, C_BG2);
+    if (w) g_rect(20, 110, w, 12, C_GOLD);
+    s[0] = 0;
+    str_cat(fmt_u(s, (rx_tenth > 10u ? 10u : rx_tenth) * 10u, 0), " %");
+    g_text_c(120, 132, s, C_TXT, T_CROP);
+    g_text_c(120, 180, u, C_GOLD, T_CROP | T_BOLD);
+}
+
 static void app_init(void)
 {
     uint32_t i;
@@ -3731,8 +3822,9 @@ static void app_init(void)
     set.aswing = 0;                             /* ((0.9) what 0.8's ten bytes leave as they are) */
     set.achance = 100;
     set.mchan = 0;                              /* ((0.9) MIDI notes: the cursor's track, as KAWA) */
-    if ((settings_load(&set, sizeof set) == 0 || settings_load(&set, 10u) == 0 || settings_load(&set, 7u) == 0 || settings_load(&set, 5u) == 0 ||
-         settings_load(&set, 4u) == 0) &&
+    set.one_core = 0;                           /* ((0.10) two cores: what 0.9's 13 bytes leave as they are) */
+    if ((settings_load(&set, sizeof set) == 0 || settings_load(&set, 13u) == 0 || settings_load(&set, 10u) == 0 ||
+         settings_load(&set, 7u) == 0 || settings_load(&set, 5u) == 0 || settings_load(&set, 4u) == 0) &&
         set.lang < LANG_N && set.theme < NTHEME) {   /* (5 bytes: 0.4's, before the metronome; 4: 0.2's, before the font) */
         lang = set.lang;
         oct_ofs = (int8_t)clampi(set.oct, -3, 3);
@@ -3747,6 +3839,7 @@ static void app_init(void)
         arp_swing = set.aswing <= 100u ? set.aswing : 0u;
         arp_chance = set.achance <= 100u ? set.achance : 100u;
         if (set.mchan > 1u) set.mchan = 0;
+        if (set.one_core > 1u) set.one_core = 0;
         clk_in = (uint8_t)(set.clock == 2u);
     } else {
         theme_set(0);
@@ -3754,6 +3847,7 @@ static void app_init(void)
         set.lang = lang;
         set.font = g_font;
     }
+    c1_off = set.one_core;
     kw_boot();                                  /* the DX7 bank (kawa_sysex.c) */
     if (prj_load(0)) {
 #if defined(KAWA_WASM)
@@ -3769,11 +3863,25 @@ static void app_init(void)
     g_force = 1;
 }
 
+/* (0.10) at power-on, before app_init (platform.c): start the second core? Yes unless OPTIONS says one core */
+static int app_cpu2(void)
+{
+    set.one_core = 0;
+    return settings_load(&set, sizeof set) != 0 || set.one_core != 1u;   /* (older settings: two cores) */
+}
+
 static void ui_tick(void)                       /* what the panel keeps up with, apart from the keys and the screen */
 {
     static uint32_t scan_ms;
-    if (pre_cand != 0xFF && (page != PG_SOUND || sp_at(trk(), snd_page) != SP_SON1 || trk() != pre_cand_t || fm1_ms - pre_cand_ms > 8000u))
-        pre_cand = 0xFF;                        /* (the factory sound shown: dropped when the page, the track or the time moves on) */
+    static uint8_t c1_told;
+    if (C1_GAVE_UP() && !c1_told) {             /* (0.10) the second core misread, faulted or did not answer on this */
+        c1_told = 1;                            /* FM-1: one core from now on (OPTIONS: ARP + PRESETS tries again) */
+        if (!set.one_core) { set.one_core = 1; set_changed(); }
+        c1_off = 1;
+        toast(TR("2E COEUR ARRETE: 1 COEUR", "2ND CORE STOPPED: 1 CORE", "2O NUCLEO PARADO: 1"));
+    }
+    if (pre_cand != PRE_NONE && (page != PG_SOUND || sp_at(trk(), snd_page) != SP_SON1 || trk() != pre_cand_t || fm1_ms - pre_cand_ms > 8000u))
+        pre_cand = PRE_NONE;                        /* (the factory sound shown: dropped when the page, the track or the time moves on) */
     if (fm1_ms - scan_ms > 700u) {              /* (the first-start hint: nothing written anywhere) */
         uint32_t k;
         scan_ms = fm1_ms;
@@ -3784,10 +3892,16 @@ static void ui_tick(void)                       /* what the panel keeps up with,
 
 static void app_step(void)
 {
-    if (prj_rx) {                               /* (Gabare 0.8) a song is coming: no key, no frame, no autosave */
+    if (prj_rx) {                               /* (Gabare 0.8) a song is coming: no key, no autosave; ((Gabare 0.12) */
+        uint32_t t = kw_rx_tenth();             /* its own screen, drawn again at each new tenth) */
         kw_poll();
+        if (t != rx_tenth) {
+            rx_tenth = t;
+            g_frame_send(draw_rx);
+        }
         return;
     }
+    rx_tenth = 0xFFu;                           /* (the next reception draws its screen at once) */
     ui_input();
     kw_poll();
     if (sq_play && follow && page != PG_SONG && page != PG_PROJ && page != PG_OPT && page != PG_GROOVE && ui_pat != sq_pat &&
@@ -3810,6 +3924,8 @@ static void app_step(void)
     met_rec = rec;
     arp_rec = (uint8_t)(rec && (page == PG_TRACK || page == PG_GRID || page == PG_SOUND || page == PG_ENV || page == PG_ARP));
     arp_drain();                                /* (Gabare) */
+    scn_sync();                                 /* ((Gabare 0.11) an edit reaches the scenes that share its column) */
+    scn_shown = ui_pat;
     if (clk_in && sq_play && fm1_ticks() - ci_last > 1000000u * FM1_TICKS_PER_US &&   /* (a second) */
         fm1_ms - toast_ms > 2500u)              /* PLAY on the clock in, and no clock: it waits for it */
         toast(TR("ATTEND L'HORLOGE MIDI", "WAITING FOR MIDI CLOCK", "ESPERA EL RELOJ MIDI"));

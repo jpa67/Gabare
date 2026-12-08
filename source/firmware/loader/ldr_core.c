@@ -33,7 +33,8 @@
  *   ldr_flash_known()     the flash chip is one of the 1 MiB parts SLOOP's storage expects (FL_CHIP_OK,
  *                         fm1_flash.h), else nothing is written: the update records go and the old
  *                         firmware starts again
- *   ldr_progress(done, total)
+ *   ldr_progress(phase, done, total)   ((Gabare 0.12) phase 1: the package read and checked (2b), 2: the app area written
+ *                         (3); for the screen, loader.c)
  * plus the ota.c hooks (frames, time, idle). */
 #define LDR_APP_LO 0x4000u
 #define LDR_APP_HI 0x93000u
@@ -49,7 +50,7 @@ static int ldr_erase(uint32_t off);
 static int ldr_prog(uint32_t off, const void *p, uint32_t n);
 static void ldr_record_clear(void);
 static int ldr_flash_known(void);
-static void ldr_progress(uint32_t done, uint32_t total);
+static void ldr_progress(uint32_t phase, uint32_t done, uint32_t total);
 
 /* SFC cipher: per 32-byte block, key ^ (block offset >> 2) */
 static void ldr_sfc(uint8_t *p, uint32_t n, uint32_t base_off, uint32_t key)
@@ -136,6 +137,8 @@ static int ldr_check(uint32_t fl_off, uint32_t fl_size, uint32_t want, uint32_t 
     uint32_t i, n, crc = 0;
     for (i = 0; i < fl_size; i += n) {
         n = fl_size - i > 512u ? 512u : fl_size - i;
+        if (!(i & 0xFFFu))
+            ldr_progress(1, i, fl_size);                 /* ((Gabare 0.12) the screen: the package checked */
         if (ota_read(fl_off + i, b, n))
             return -7;
         crc = ota_crc16(b, n, crc);
@@ -206,7 +209,7 @@ static int ldr_session(void)
                 return -11;                              /* verify failed twice */
         }
         done += 0x1000u;
-        ldr_progress(done, LDR_APP_HI - LDR_APP_LO);
+        ldr_progress(2, done, LDR_APP_HI - LDR_APP_LO);
     }
     /* 4. finish: the host confirms, the record goes, the SPL boots the app */
     for (i = 0; i < 4u; i++)

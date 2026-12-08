@@ -174,6 +174,7 @@ sh tests/run_features_test.sh      # 0.3's features through the audio interrupt 
 sh tests/run_format_test.sh        # projects saved by 0.2 and 0.3 load as they were
 sh tests/run_kits_test.sh          # the drum kits
 sh tests/run_ui_test.sh            # the panel: pages, SELECT, protected sounds, undo, SENDS, holds, tools, metronome, 64 steps
+sh tests/run_dualcore_test.sh      # (Gabare 0.10) two cores render the same sound, bit for bit (ThreadSanitizer)
 sh tests/run_stress_test.sh        # every sound and effect at the ends of the knobs (about 18 minutes of sound)
 AC79_SDK=~/fw-AC79_AIoT_SDK sh tests/run_loader_tests.sh    # the install path on the package in build/ (after ./build.sh)
 node tests/webinstall_test.js      # the web installer (Install button) against a simulated FM-1
