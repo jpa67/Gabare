@@ -13,7 +13,7 @@ banques DX7 sur la piste FM. Depuis la 0.9, Gabare n'a plus le moteur SAMPLE de 
 Tout ce que dit le manuel de KAWA vaut pour Gabare. Cette première partie dit ce que Gabare change, [en bref](#gabare-par-rapport-à-kawa) puis en
 détail ; la suite est le texte de KAWA.
 
-> **État : 0.14, bêta.** La 0.1 à la 0.8 ont été essayées sur un vrai FM-1 (le son ANALOG mesuré contre le
+> **État : 0.15, bêta.** La 0.1 à la 0.8 ont été essayées sur un vrai FM-1 (le son ANALOG mesuré contre le
 > simulateur, la charge de PHYS mesurée). CORDE, ADD, l'arpégiateur et les banques DX7 (0.3) passent les tests de KAWA
 > et le simulateur, pas encore tous l'essai sur le FM-1. La 0.4 relit la banque DX7 par USB, la 0.5 ajoute les 128
 > voix d'origine du FM-1 sur la piste FM, la 0.6 l'effet ACC (des accords sur une piste ; sa charge sur le FM-1 reste
@@ -27,7 +27,8 @@ détail ; la suite est le texte de KAWA.
 > Skiff 2.7 (ANALOG, TRIO) et nomme ses sources au démarrage. La 0.13 prend cinq moteurs à **Clipper** (ACID, JUNO,
 > ENSEMBLE, VPS, MACRO) et leurs 83 sons d'usine (324 en tout). La 0.14 prend le moteur **P600** de **Guru-600** (le
 > Prophet-600 : deux oscillateurs, la sync, la Poly-Mod, un filtre et son enveloppe), ses 20 réglages et 254 de ses sons
-> (578 en tout). Un firmware non officiel s'installe à tes risques ; le firmware de M-VAVE se remet
+> (578 en tout). La 0.15 change l'identité du paquet : `FM-1_4227` (`FM-1_947` tombait dans la plage d'un autre
+> firmware de The Firmware Hub). Un firmware non officiel s'installe à tes risques ; le firmware de M-VAVE se remet
 > avec M-UPGRADE (voir [Revenir au firmware officiel](#revenir-au-firmware-officiel)).
 
 | | | |
@@ -64,7 +65,7 @@ dans [Ce que Gabare ajoute](#ce-que-gabare-ajoute).
 | Piste FM (**SON FM**) | les 12 sons FM de KAWA | en plus les **128 voix d'origine du FM-1** (0.5) et les 32 voix d'une **banque DX7** envoyée (0.3), gardée dans la flash | 0.3 |
 | Morceau par USB | — | relu par l'ordinateur (0.7), reçu de l'ordinateur à la place de celui en mémoire (0.8) | 0.7 |
 | Démarrage | KAWA | GABARE et ses sources : KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Clipper, Guru-600, Melodee, et LOOM-8 pour l'idée des scènes | 0.1 (sources : 0.12 ; Clipper : 0.13 ; Guru-600 : 0.14) |
-| Paquet | `kawa-X.Y.fwsc`, identité `FM-1_957` | `gabare-X.Y.fwsc`, identité `FM-1_947` | 0.1 |
+| Paquet | `kawa-X.Y.fwsc`, identité `FM-1_957` | `gabare-X.Y.fwsc`, identité `FM-1_4227` (`FM-1_947` jusqu'à la 0.14) | 0.1 |
 | Puce flash | les deux du FM-1 (depuis KAWA 0.8) : la Puya P25Q80 des premiers, l'UC25HQ80 de ceux vendus depuis fin 2026 ; une autre : rien n'est écrit, ni sauvegarde ni mise à jour | de même, et sur une puce inconnue l'envoi de banque DX7 est refusé aussi | 0.9 |
 
 ### Par USB : les commandes SysEx en plus
@@ -293,7 +294,7 @@ notes et effets des pistes 1 à 6, sons de Gabare ; les tables, l'effet master e
 ### Le reste
 
 - L'écran de démarrage dit GABARE, puis ses sources (0.12, Clipper en 0.13, Guru-600 en 0.14) : le projet en or, son auteur à côté.
-- L'identité du paquet est `FM-1_947` (celle de KAWA : `FM-1_957`).
+- L'identité du paquet est `FM-1_4227` depuis la 0.15, `FM-1_947` avant (celle de KAWA : `FM-1_957`).
 - Les projets, les samples et les réglages de KAWA se lisent tels quels.
 
 ### Crédits de Gabare

@@ -11,7 +11,7 @@ Omnipotard (the tracker, its six tracks, its effects, its tools, its installer) 
 firmwares of the Felucca family, an arpeggiator on the keys, and DX7 banks on the FM track. Everything KAWA's manual
 says holds for Gabare. This first part says what Gabare adds; the rest is KAWA's text.
 
-> **Status: 0.14, beta.** 0.1 to 0.8 were tried on a real FM-1 (ANALOG measured against the simulator, PHYS's load
+> **Status: 0.15, beta.** 0.1 to 0.8 were tried on a real FM-1 (ANALOG measured against the simulator, PHYS's load
 > measured). STRING, ADD, the arpeggiator and DX7 banks (0.3) pass KAWA's tests and the simulator, not yet all of them
 > on the FM-1. 0.4 reads the DX7 bank back over USB (SysEx command 19, see `kawa_sysex.c`), 0.5 adds the FM-1's 128
 > original voices to the FM track, 0.6 the ACC cell effect (chords on a track; its load on the FM-1 is still to be
@@ -24,7 +24,8 @@ says holds for Gabare. This first part says what Gabare adds; the rest is KAWA's
 > adds **55 factory sounds** taken from SLOOP and JIANT (241 in all), takes two click fixes of Skiff 2.7 (ANALOG, TRIO)
 > and names its sources at boot. 0.13 takes five engines from **Clipper** (ACID, JUNO, ENSEMBLE, VPS, MACRO) and
 > their 83 factory sounds (324 in all). 0.14 takes **Guru-600**'s **P600** engine (a Prophet-600: two oscillators,
-> sync, Poly-Mod, a filter with its own envelope), its 20 settings and 254 of its sounds (578 in all).
+> sync, Poly-Mod, a filter with its own envelope), its 20 settings and 254 of its sounds (578 in all). 0.15 changes the
+> package identity to `FM-1_4227` (`FM-1_947` lay in another firmware's range on The Firmware Hub).
 
 ## Gabare compared with KAWA
 
@@ -51,7 +52,7 @@ Gabare starts from KAWA 0.10. Anything not listed here is KAWA as it is; in the 
 | Chords | one note a track | the **ACC** cell effect, up to 4 notes together | 0.6 |
 | FM track (**FM SOUND**) | KAWA's 12 FM sounds | also the **FM-1's 128 original voices** (0.5) and a **DX7 bank** of 32 voices (0.3) | 0.3 |
 | Song over USB | — | read by a computer (0.7), received from one (0.8) | 0.7 |
-| Package | `kawa-X.Y.fwsc`, identity `FM-1_957` | `gabare-X.Y.fwsc`, identity `FM-1_947`, boot screen GABARE and its sources (KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Clipper, Guru-600, Melodee; LOOM-8 for the idea of scenes, 0.12; Clipper, 0.13; Guru-600, 0.14) | 0.1 |
+| Package | `kawa-X.Y.fwsc`, identity `FM-1_957` | `gabare-X.Y.fwsc`, identity `FM-1_4227` (`FM-1_947` until 0.14), boot screen GABARE and its sources (KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Clipper, Guru-600, Melodee; LOOM-8 for the idea of scenes, 0.12; Clipper, 0.13; Guru-600, 0.14) | 0.1 |
 | Flash chip | both of the FM-1's (since KAWA 0.8): the first units' Puya P25Q80, the UC25HQ80 of those sold from late 2026; any other: no save, no update | the same, and on an unknown chip sending a DX7 bank is refused too | 0.9 |
 
 SysEx commands added to KAWA's 1 to 6 (same frame, see the top of `source/firmware/src/kawa_sysex.c`): INFO says
@@ -97,7 +98,7 @@ has The Firmware Hub's workflow build and sign `gabare-0.8.fwsc`.
   under Apache-2.0 in [fm1_open](https://github.com/m-vave/fm1_open); close to the stock firmware's sound, not
   identical), then the 32 voices of a DX7 bank (`.syx`, 4104 bytes) you send from [dx7.html](dx7.html). One bank at a
   time, kept in flash. Gabare carries no Yamaha sounds: you bring your banks.
-- Boot screen GABARE, package identity `FM-1_947`; KAWA's projects, samples and settings load as they are.
+- Boot screen GABARE, package identity `FM-1_4227` (`FM-1_947` until 0.14); KAWA's projects, samples and settings load as they are.
 
 Credits: Skiff's engines by illuminus5 (copied unchanged in `source/firmware/src/skiff/`), STRING and ADD by Juan
 Ignacio Antonucci (JIANT, adapted to one voice a track), all from Felucca (Leo Kuroshita, Hügelton Instruments),

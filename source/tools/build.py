@@ -62,7 +62,8 @@ SDK_SHA256 = {
 # Package identity (the .fwsc marker, the handshake answer): KAWA's own, FM-1_957, the same for every version (as
 # The Firmware Hub asks: one identity per firmware, no other firmware uses it; the version is in the text and the file
 # name). The installers want FM-1_9NN. 0.2 to 0.6 used FM-1_95Y per version; 0.7 kept its 957 for good.
-PRODUCT = "FM-1_947"                # (Gabare, a fork of KAWA: its own identity, as above; KAWA keeps FM-1_957)
+PRODUCT = "FM-1_4227"               # (Gabare, a fork of KAWA: its own identity, as above; KAWA keeps FM-1_957;
+                                    # (0.15) FM-1_947 until 0.14: it lies in another firmware's range on the hub)
 VERSION = None                      # APP_VER for release builds
 
 
@@ -404,7 +405,7 @@ def mmio_check():
 def main():
     global PRODUCT, VERSION
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y", help="release build: version string X.Y (the identity stays FM-1_947)")
+    ap.add_argument("--release", metavar="X.Y", help="release build: version string X.Y (the identity stays FM-1_4227)")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
     name = "gabare.fwsc"

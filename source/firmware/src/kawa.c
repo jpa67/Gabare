@@ -23,7 +23,7 @@
  * Rules of the chip (docs/RULES.md): integers only, no 64-bit division, the audio interrupt short. */
 #define APP_NAME "KAWA"
 #ifndef FELUCCA_ID
-#define FELUCCA_ID "FM-1_947"                   /* (Gabare's identity; KAWA's is FM-1_957) */
+#define FELUCCA_ID "FM-1_4227"                  /* (Gabare's identity since 0.15, FM-1_947 before; KAWA's is FM-1_957) */
 #endif
 #if !defined(DINGHY_HOST) && !defined(KAWA_WASM)  /* (the host builds keep the store in memory) */
 #ifndef STORE_LO

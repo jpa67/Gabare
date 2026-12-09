@@ -56,7 +56,8 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #define APP_NAME "DINGHY"
 #endif
 #ifndef FELUCCA_ID
-#define FELUCCA_ID "FM-1_947"                   /* package identity: Gabare's own, every version (tools/build.py; KAWA's is FM-1_957) */
+#define FELUCCA_ID "FM-1_4227"                  /* package identity: Gabare's own, every version since 0.15 (tools/build.py;
+                                                * FM-1_947 before; KAWA's is FM-1_957) */
 #endif
 #ifndef APP_VER
 #define APP_VER "0.0"
