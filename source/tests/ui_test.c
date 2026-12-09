@@ -216,6 +216,24 @@ int main(void)
         enc(ENC_PRESETS, 1);
         CHECK(ENG(1) == E_FM && prj.snd[1].preset == 0, "3. PRESETS on the FM track: from NOISE's last, FM's first (%u)", ENG(1));
     }
+    {   /* (0.14) P600: nine SOUND pages, EDIT goes through its panel's three (FILTER ENV, OSC 2, POLY MOD); a knob there
+         * moves prj.p6 (the sound is edited: '*'), UNDO puts it back; a factory sound brings its panel */
+        uint32_t j, seen = 0;
+        int8_t was;
+        fresh();
+        tap(BTN_EDIT);
+        sound_preset(0, preset_at(E_P600, 17));   /* (SYNC I) */
+        CHECK(sp_n(0) == 9u && !memcmp(prj.p6[0], P600_X[17], P6_N) && sound_is_preset(0),
+              "3. P600: nine pages, its panel loaded with its sound");
+        for (j = 0; j < 9u; j++) { seen |= 1u << sp_at(0, snd_page); tap(BTN_EDIT); }
+        CHECK((seen >> SP_P6ENV & 7u) == 7u, "3. P600: EDIT goes through FILTER ENV, OSC 2, POLY MOD (%x)", seen);
+        for (j = 0; j < 9u && sp_at(0, snd_page) != SP_P6OSC; j++) tap(BTN_EDIT);
+        was = prj.p6[0][PX_SYNC];
+        enc(ENC_KNOB4, was ? -1 : 1);
+        CHECK(prj.p6[0][PX_SYNC] == !was && !sound_is_preset(0), "3. P600: K4 on OSC 2 turns SYNC, the sound is edited");
+        undo_pop();
+        CHECK(prj.p6[0][PX_SYNC] == was && sound_is_preset(0), "3. P600: UNDO puts SYNC back");
+    }
 
     /* 4. ENV / MIX, FX, GLO: SELECT turns the pages */
     fresh();

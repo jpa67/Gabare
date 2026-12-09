@@ -13,7 +13,7 @@ banques DX7 sur la piste FM. Depuis la 0.9, Gabare n'a plus le moteur SAMPLE de 
 Tout ce que dit le manuel de KAWA vaut pour Gabare. Cette première partie dit ce que Gabare change, [en bref](#gabare-par-rapport-à-kawa) puis en
 détail ; la suite est le texte de KAWA.
 
-> **État : 0.13, bêta.** La 0.1 à la 0.8 ont été essayées sur un vrai FM-1 (le son ANALOG mesuré contre le
+> **État : 0.14, bêta.** La 0.1 à la 0.8 ont été essayées sur un vrai FM-1 (le son ANALOG mesuré contre le
 > simulateur, la charge de PHYS mesurée). CORDE, ADD, l'arpégiateur et les banques DX7 (0.3) passent les tests de KAWA
 > et le simulateur, pas encore tous l'essai sur le FM-1. La 0.4 relit la banque DX7 par USB, la 0.5 ajoute les 128
 > voix d'origine du FM-1 sur la piste FM, la 0.6 l'effet ACC (des accords sur une piste ; sa charge sur le FM-1 reste
@@ -25,7 +25,9 @@ détail ; la suite est le texte de KAWA.
 > **mise à jour à l'écran** (l'étape, une barre, « NE DÉBRANCHE PAS ») au lieu d'un écran noir, passe à **7 emplacements
 > de sauvegarde**, ajoute **55 sons d'usine** pris à SLOOP et à JIANT (241 en tout), prend deux corrections de clics de
 > Skiff 2.7 (ANALOG, TRIO) et nomme ses sources au démarrage. La 0.13 prend cinq moteurs à **Clipper** (ACID, JUNO,
-> ENSEMBLE, VPS, MACRO) et leurs 83 sons d'usine (324 en tout). Un firmware non officiel s'installe à tes risques ; le firmware de M-VAVE se remet
+> ENSEMBLE, VPS, MACRO) et leurs 83 sons d'usine (324 en tout). La 0.14 prend le moteur **P600** de **Guru-600** (le
+> Prophet-600 : deux oscillateurs, la sync, la Poly-Mod, un filtre et son enveloppe), ses 20 réglages et 254 de ses sons
+> (578 en tout). Un firmware non officiel s'installe à tes risques ; le firmware de M-VAVE se remet
 > avec M-UPGRADE (voir [Revenir au firmware officiel](#revenir-au-firmware-officiel)).
 
 | | | |
@@ -43,11 +45,11 @@ dans [Ce que Gabare ajoute](#ce-que-gabare-ajoute).
 
 | | KAWA 0.10 | Gabare | Depuis |
 | --- | --- | --- | --- |
-| Moteurs | 6 : CARRÉ, ONDE, BRUIT, FM, KIT, SAMPLE | 20 : CARRÉ, ONDE, FM, KIT de KAWA ; ANALOG, PHASE, LOFI, VOIX, TRIO, ORGUE, PHYS (Skiff) ; CORDE, ADD (JIANT) ; **NOISE** (« BRUIT » à l'écran) et **FM4** (SLOOP) ; **ACID**, **JUNO**, **ENSEMBLE**, **VPS**, **MACRO** (Clipper), avec 324 sons d'usine (dont 55 de SLOOP et de JIANT, 0.12, et 83 de Clipper, 0.13) ; la page SON dessine le moteur et ses 8 réglages | 0.1 (CORDE, ADD : 0.3 ; NOISE, FM4 : 0.9 ; Clipper : 0.13) |
+| Moteurs | 6 : CARRÉ, ONDE, BRUIT, FM, KIT, SAMPLE | 21 : CARRÉ, ONDE, FM, KIT de KAWA ; ANALOG, PHASE, LOFI, VOIX, TRIO, ORGUE, PHYS (Skiff) ; CORDE, ADD (JIANT) ; **NOISE** (« BRUIT » à l'écran) et **FM4** (SLOOP) ; **ACID**, **JUNO**, **ENSEMBLE**, **VPS**, **MACRO** (Clipper) ; **P600** (Guru-600), avec 578 sons d'usine (dont 55 de SLOOP et de JIANT, 0.12, 83 de Clipper, 0.13, et 254 de Guru-600, 0.14) ; la page SON dessine le moteur et ses 8 réglages | 0.1 (CORDE, ADD : 0.3 ; NOISE, FM4 : 0.9 ; Clipper : 0.13 ; P600 : 0.14) |
 | SAMPLE | le moteur SAMPLE, ses 6 breaks, 4 emplacements de samples à soi, l'édition du sample et ses tranches | **retiré** (0.9) : ~200 Ko de moins ; un ancien morceau ouvre ses pistes SAMPLE sur le kit PERCUS et son BRUIT sur NOISE | 0.9 |
 | Sauvegardes | 4 emplacements, dont AUTO, puis la place de 4 samples | **8 emplacements** : AUTO et 1 à 7 (touches blanches 1 à 7), dans la place des samples de KAWA, libre depuis la 0.9 | 0.12 |
 | Mise à jour | écran noir pendant l'écriture | un **écran de progression** : l'étape (en français et en anglais), une barre, « NE DÉBRANCHE PAS » ; de même pour un morceau reçu de Fm1Studio (« RÉCEPTION DU MORCEAU ») | 0.12 |
-| Charge | la FM sur une piste | la FM sur une piste, **PHYS, ACID et JUNO sur quatre au plus** (ensemble) | 0.2 (ACID, JUNO : 0.13) |
+| Charge | la FM sur une piste | la FM sur une piste, **PHYS, ACID, JUNO et P600 sur quatre au plus** (ensemble) | 0.2 (ACID, JUNO : 0.13 ; P600 : 0.14) |
 | Arpège | l'effet de case ARP | en plus, un **arpégiateur au clavier** : la page ARPÈGE (**SCL** : GAMME → ARPÈGE → ARPÈGE 2 → MAGIE), qui s'écrit en REC ; ses **15 modes** (ceux de SLOOP, 0.9), son swing, sa chance, la tenue du clavier | 0.3 |
 | Effet d'une piste | AUCUN, FILT BAS, FILT HAU, PASS BND, DISTO, ECRASE, DECIME, ANNEAU, TREMOLO, WAH | en plus les **INSERT** de SLOOP : DOUCE, DURE, PLIE, FUZZ, PHASER, FLANGER, CHORUS (sur l'effet master aussi) | 0.9 |
 | MIDI en entrée | l'horloge ; les notes sur la piste du curseur, par USB | en plus la **prise MIDI IN** du FM-1, les **canaux 1 à 6 sur les pistes 1 à 6** (OPTIONS), les CC (volume, pano, effet, enveloppe, envois, glissé, sustain), Program Change, pitch bend | 0.9 |
@@ -61,7 +63,7 @@ dans [Ce que Gabare ajoute](#ce-que-gabare-ajoute).
 | Accords | une note par piste | l'effet de case **ACC** : jusqu'à 4 notes ensemble, sur CARRÉ, ONDE, FM, FM4, ANALOG, PHASE, LOFI, TRIO | 0.6 |
 | Piste FM (**SON FM**) | les 12 sons FM de KAWA | en plus les **128 voix d'origine du FM-1** (0.5) et les 32 voix d'une **banque DX7** envoyée (0.3), gardée dans la flash | 0.3 |
 | Morceau par USB | — | relu par l'ordinateur (0.7), reçu de l'ordinateur à la place de celui en mémoire (0.8) | 0.7 |
-| Démarrage | KAWA | GABARE et ses sources : KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Clipper, Melodee, et LOOM-8 pour l'idée des scènes | 0.1 (sources : 0.12 ; Clipper : 0.13) |
+| Démarrage | KAWA | GABARE et ses sources : KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Clipper, Guru-600, Melodee, et LOOM-8 pour l'idée des scènes | 0.1 (sources : 0.12 ; Clipper : 0.13 ; Guru-600 : 0.14) |
 | Paquet | `kawa-X.Y.fwsc`, identité `FM-1_957` | `gabare-X.Y.fwsc`, identité `FM-1_947` | 0.1 |
 | Puce flash | les deux du FM-1 (depuis KAWA 0.8) : la Puya P25Q80 des premiers, l'UC25HQ80 de ceux vendus depuis fin 2026 ; une autre : rien n'est écrit, ni sauvegarde ni mise à jour | de même, et sur une puce inconnue l'envoi de banque DX7 est refusé aussi | 0.9 |
 
@@ -96,9 +98,10 @@ décrites en tête de `source/firmware/src/kawa_sysex.c`.
 ### Ce qui reste de KAWA
 
 - Le tracker, ses six pistes, ses effets, ses outils, ses menus et ses trois langues : rien n'est enlevé.
-- Les projets, samples et réglages de KAWA se lisent sous Gabare. Les projets passent au format 6 (0.11, les scènes) :
+- Les projets, samples et réglages de KAWA se lisent sous Gabare. Les projets passent au format 6 (0.11, les scènes), puis 7 (0.14, les 12 réglages de P600 de chaque
+  piste ; un morceau au format 6 les prend à leurs valeurs de départ) :
   un projet de KAWA ou d'un Gabare d'avant (format 5) se lit tel quel, chaque motif y prend les pistes muettes du morceau.
-  L'inverse non : un morceau sauvé par Gabare 0.11 ou après ne se lit plus sous KAWA ni sous Gabare 0.10 ; avant d'y revenir,
+  L'inverse non : un morceau sauvé par Gabare 0.11 ou après ne se lit plus sous KAWA ni sous Gabare 0.10, ni un morceau de la 0.14 sous la 0.13 ; avant d'y revenir,
   garde-le dans Fm1Studio (« Importer le morceau » en garde la copie exacte).
 - Les emplacements 4 à 7 (0.12) sont dans la place des samples de KAWA. Revenu à KAWA, il les voit vides (il reconnaît
   ses samples à leur en-tête) ; lui envoyer un sample efface le morceau qui s'y trouve.
@@ -112,7 +115,7 @@ décrites en tête de `source/firmware/src/kawa_sysex.c`.
 
 ## Ce que Gabare ajoute
 
-### Vingt moteurs
+### Vingt et un moteurs
 
 Chaque piste choisit son moteur sur la page SON (EDIT) : **ARP tenu + PRESETS** passe d'un moteur à l'autre (sur le
 premier son d'usine du moteur), **PRESETS** seul parcourt ses sons d'usine, puis ceux du moteur suivant, dans le même
@@ -139,18 +142,29 @@ l'écran dit pourquoi.
 | ENSEMBLE | Clipper (son STRINGS) | machine à cordes : 16', 8', 4' et son ensemble | 16 |
 | VPS | Clipper | phase vectorielle : du CZ aux voyelles | 10 |
 | MACRO | Clipper | quatre modèles : ACCORD, ESSAIM, ADDITIF, PAROLE, et une porte passe-bas | 24 |
+| P600 | Guru-600 | le Prophet-600 : deux oscillateurs (scie, triangle et impulsion mélangées), la **sync** de A sur B, un ladder 24 dB et **son enveloppe**, le suivi du clavier, la **Poly-Mod** (l'enveloppe du filtre et l'oscillateur B modulent la fréquence de A et le filtre) | 254 : les 100 d'usine de Sequential, 99 de la collection v2022, 55 de Guru-600 |
 
 - Les **8 boutons** d'un moteur de Skiff, de JIANT, de SLOOP ou de Clipper sont ses réglages à lui, sur SON 1 et SON 2 (K1 à K4), sous
   leur nom d'origine. La page SON dessine le moteur : son nom et ses 8 réglages en barres.
+- **P600** (0.14) a trois pages SON de plus, que EDIT parcourt après SON 2 : **ENV FILTRE** (ATTAQUE, DÉCLIN, TENUE,
+  RELÂCHE de son filtre), **OSC 2** (PW A, PW B, B FIN, SYNC) et **POLY MOD** (PM ENV, PM B, PM DEST : OFF, FRQ A,
+  FILTRE, LES 2 ; CLAVIER : OFF, DEMI, PLEIN). Ces 12 réglages sont gardés dans le morceau ; un son d'usine les charge,
+  ANNULER les remet. Le LFO de KAWA va aussi au moteur : sur FORME, il balaie les largeurs d'impulsion, sur FILTRE,
+  le filtre. Les 9 réglages que Guru-600 a ajoutés après coup (sub, bruit, passe-haut, second LFO…) restent éteints,
+  comme dans ses sons d'usine.
+- Les sons de P600 sont ramenés à KAWA : une voix par note (36 sons perdent leur unisson), un seul LFO (la cible
+  la plus profonde : 15 sons en avaient plusieurs, 6 perdent leur LFO sur le volume), un vibrato de 0,23 demi-ton au
+  plus (19 sons l'avaient plus profond). SP.OBOE CH., pareil à SPACE OBOE une fois ramené, est laissé de côté ; un nom
+  en double prend un numéro (GONG 2, GONG 3…).
 - Tout le reste de KAWA s'applique autour d'eux : la note, le glissé, l'arpège, la table et le LFO font la hauteur ;
   l'enveloppe, le volume, les effets et les envois suivent. **ENV>EFF** ouvre aussi le filtre du moteur.
 - Une note à la fois par piste, comme dans KAWA.
 - **FM** se joue sur une piste (la règle de KAWA) et **PHYS sur quatre au plus** : sur le FM-1, trois pistes PHYS
-  prennent 68 % du temps de calcul. ACID et JUNO (0.13) coûtent presque autant (mesuré sur l'ordinateur : 2 et 2,4
-  fois ANALOG, PHYS 2,4) : PHYS, ACID et JUNO se partagent ces quatre pistes. Au-delà, ils sont grisés dans la bande
-  et l'écran dit « PHYS ACID JUNO : 4 MAX ». Les autres moteurs vont sur les six pistes (CORDE et ADD coûtent comme
+  prennent 68 % du temps de calcul. ACID, JUNO (0.13) et P600 (0.14) coûtent presque autant (mesuré sur l'ordinateur :
+  2, 2,4 et 2,3 fois ANALOG, PHYS 2,4) : les quatre se partagent ces quatre pistes. Au-delà, ils sont grisés dans la
+  bande et l'écran dit « MOTEURS LOURDS : 4 MAX ». Les autres moteurs vont sur les six pistes (CORDE et ADD coûtent comme
   ANALOG, BRUIT et FM4 moins, ENSEMBLE, VPS et MACRO entre 1,3 et 1,6 fois ANALOG).
-- Les cinq moteurs de Clipper ne jouent pas l'effet ACC : la note seule (MACRO a ses propres accords, modèle ACCORD).
+- Les cinq moteurs de Clipper et P600 ne jouent pas l'effet ACC : la note seule (MACRO a ses propres accords, modèle ACCORD).
 - **Un morceau d'avant la 0.9** s'ouvre sans surprise : une piste SAMPLE devient le kit PERCUS (ses tranches 1 à 16
   jouent ses 16 coups), une piste du BRUIT de KAWA devient NOISE (CHARLEY, ou METAL pour le bruit métallique), son
   enveloppe gardée. L'outil magique HACHOIR mélange maintenant les temps d'un motif, sur les pistes de batterie.
@@ -278,7 +292,7 @@ notes et effets des pistes 1 à 6, sons de Gabare ; les tables, l'effet master e
 
 ### Le reste
 
-- L'écran de démarrage dit GABARE, puis ses sources (0.12, Clipper en 0.13) : le projet en or, son auteur à côté.
+- L'écran de démarrage dit GABARE, puis ses sources (0.12, Clipper en 0.13, Guru-600 en 0.14) : le projet en or, son auteur à côté.
 - L'identité du paquet est `FM-1_947` (celle de KAWA : `FM-1_957`).
 - Les projets, les samples et les réglages de KAWA se lisent tels quels.
 
@@ -297,7 +311,10 @@ réglages, l'enveloppe ramenée à l'échelle de KAWA, gardés après un rendu d
 scènes vient de LOOM-8 ; aucun code n'en vient. ACID, JUNO, ENSEMBLE, VPS et MACRO (0.13) sont ceux de
 [Clipper](https://github.com/isod89/clipper-fm1) 1.3.1 (3dSam), avec leurs 83 sons d'usine et les aides de leur
 `dsp.c` (`skiff/cl_dsp.c` : la ladder, d'après Zavalishin) ; leur rendu n'est pas changé, le chorus de JUNO est mis
-en mono. Les détails sont dans [LICENSING.md](LICENSING.md).
+en mono. P600 (0.14) est celui de [Guru-600](https://github.com/MarcGoudy/guru-600) 1.7.0 (Marc Massé) : son rendu tel quel
+(`skiff/eng_p600.c`), sans son import SysEx, son stockage ni ses menus ; ses sons sont ceux de Guru-600 : les 100
+d'usine de Sequential, la collection v2022 du projet p600fw et ceux de Guru-600 (d'après Surge XT, et de Marc Massé).
+Les détails sont dans [LICENSING.md](LICENSING.md).
 
 ---
 

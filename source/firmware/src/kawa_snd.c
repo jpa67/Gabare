@@ -799,7 +799,7 @@ static void track_chunk(uint32_t t, int32_t *out)
         }
     } else if (is_sk(e)) {                      /* (Fm1Studio) Skiff's engine (kawa_sk.c) */
         if (active)
-            sk_chunk(t, raw, pit, v->env, cpu_shed < 2u ? v->ch_n : 0u, v->ch_off);   /* ((Gabare) ACC) */
+            sk_chunk(t, raw, pit, v->env, cpu_shed < 2u ? v->ch_n : 0u, v->ch_off, v->lfo);   /* ((Gabare) ACC) */
     } else if (e == E_KIT) {
         if (cpu_shed >= 3u) drum[t][drum_next[t]].on = 0;   /* (the governor: the older voice goes) */
         drum_chunk(&drum[t][0], raw);

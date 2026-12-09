@@ -124,10 +124,14 @@ int main(void)
     prj.grv.on = 1;
     prj.grv.len = 3;
     prj.grv.tick[0] = 8; prj.grv.tick[1] = 4; prj.grv.tick[2] = 6;
+    for (t = 0; t < NTRK; t++)                  /* ((Gabare 0.14) each track's P600 panel, all different */
+        for (k = 0; k < P6_N; k++)
+            prj.p6[t][k] = (int8_t)((k * 37u + t * 11u) % (uint32_t)(P6D[k].hi + 1));
+    prj.snd[2].engine = E_P600;
     prj_sanitize();
     CHECK(prj_save(3) == 0, "v5: the save failed");
     want = prj;                                 /* (as saved: its slot, its CRC) */
-    CHECK(slot_valid(3, 0) == 6, "v6: not seen as format 6");
+    CHECK(slot_valid(3, 0) == 7, "v7: not seen as format 7");
     prj_new();
     CHECK(prj_load(3) == 0, "v6: refused");
     for (k = 0; k < sizeof prj && ((uint8_t *)&prj)[k] == ((uint8_t *)&want)[k]; k++)
@@ -136,7 +140,32 @@ int main(void)
     CHECK(prj.scn_src[2][4] == 0 && prj.scn_src[4][4] == 0 && prj.scn_src[0][4] == 0 && prj.scn_src[6][0] == 1 &&
           prj.scn_src[3][4] == 3 && !memcmp(&prj.pat[4].c[0][4], &prj.pat[0].c[0][4], sizeof(cell_t)),
           "v6: the scenes are not as saved");
-    printf("4. format 6 (two columns, tables, sample edits, groove, scenes) comes back byte for byte: %s\n", fails ? "NO" : "ok");
+    printf("4. format 7 (two columns, tables, sample edits, groove, scenes, P600 panels) comes back byte for byte: %s\n",
+           fails ? "NO" : "ok");
+    /* 4b. (Gabare 0.14) a format-6 song (0.11 .. 0.13's): as it was, an empty P600 panel on each track */
+    {
+        uint32_t body = (uint32_t)((uint8_t *)prj.p6 - (uint8_t *)&prj), crc, i;
+        static project_t v6;
+        prj_demo();
+        v6 = prj;
+        v6.version = 6;
+        crc = ~crc_step(0xFFFFFFFFu, (const uint8_t *)&v6, body);
+        memset(host_flash[2], 0xFF, SLOT_SIZE);
+        memcpy(host_flash[2], &v6, body);
+        memcpy(host_flash[2] + body, &crc, 4);
+        want = prj;
+        CHECK(slot_valid(2, 0) == 6, "v6: not seen as format 6");
+        prj_new();
+        for (t = 0; t < NTRK; t++) memset(prj.p6[t], 0x55, P6_N);
+        CHECK(prj_load(2) == 0, "v6: refused");
+        CHECK(prj.version == PRJ_VERSION, "v6: still format %u", prj.version);
+        CHECK(!memcmp(prj.pat, want.pat, sizeof prj.pat) && !memcmp(prj.snd, want.snd, sizeof prj.snd) &&
+              !memcmp(prj.scn_src, want.scn_src, sizeof prj.scn_src), "v6: not as it was");
+        for (t = 0; t < NTRK; t++)
+            for (i = 0; i < P6_N; i++)
+                CHECK(prj.p6[t][i] == P6_INIT[i], "v6: track %u's P600 value %u is %d", t + 1u, i, prj.p6[t][i]);
+        printf("4b. a format-6 song (0.11 .. 0.13) loads as it was, an empty P600 panel on each track: %s\n", fails ? "NO" : "ok");
+    }
     /* 5. (Gabare 0.11) a format-5 song (0.10's, with mutes): every column its own, its mutes in each scene, as it was */
     {
         uint32_t body = (uint32_t)((uint8_t *)prj.scn_src - (uint8_t *)&prj), crc;
@@ -189,7 +218,7 @@ int main(void)
         for (k = 0; k < 7u; k++)
             CHECK(!memcmp(host_flash[k], before[k], SLOT_SIZE), "slot 7: slot %u changed", k);
         nm[0] = 0;
-        CHECK(slot_valid(7, nm) == 6 && !strcmp(nm, "SLOT SEPT"), "slot 7: not seen (%s)", nm);
+        CHECK(slot_valid(7, nm) == (int)PRJ_VERSION && !strcmp(nm, "SLOT SEPT"), "slot 7: not seen (%s)", nm);
         memset(host_flash[6], 0x5A, SLOT_SIZE);  /* (an old KAWA sample's bytes: an empty slot) */
         CHECK(slot_valid(6, 0) == 0, "slot 6: an old sample reads as a song");
         prj_new();

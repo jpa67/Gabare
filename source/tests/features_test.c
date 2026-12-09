@@ -536,6 +536,75 @@ int main(void)
         printf("13. Clipper's engines: %u sounds play, ACID's accent and slide, JUNO's CHOR, four heavy tracks: %s\n", n,
                fails ? "NO" : "ok");
     }
+    /* 14. (Gabare 0.14) P600, Guru-600's: each of its sounds sounds (not silent, not clipped); Guru-600's later extras stay
+     * as its factory programs have them (SUB and LFO B's depth kept inverted: 127 is none; LFO B's DEST OFF); SYNC, POLY MOD
+     * and KAWA's LFO on the pulse widths (SHAPE) change the sound; a heavy engine: four tracks at most */
+    {
+        uint32_t n = 0, quiet = 0, loud = 0, j, q;
+        int32_t pk;
+        int64_t sum[4];
+        for (k = 0; k < NPRESET; k++) {
+            if (PRESETS[k].engine != E_P600) continue;
+            fresh();
+            ev_push(EV_KILL, 0, 0, 0, 0, 0);
+            prj.snd[0].engine = E_P600;
+            sound_preset(0, k);
+            prj.snd[0].p[P_ECHO] = 0;
+            prj.snd[0].p[P_VERB] = 0;
+            ev_push(EV_ON, 0, 48, 12, 0, 0);
+            pk = 0;
+            for (i = 0; i < (prj.snd[0].p[P_ATT] >= 13 ? 450u : 100u); i++) {   /* (~580 ms; 2.6 s for KAWA's slowest */
+                block();                                                     /* attacks, 0.8 .. 2 s: MOSKITO's) */
+                for (q = 0; q < 2u * BLK; q++) pk = out[q] > pk ? out[q] : -out[q] > pk ? -out[q] : pk;
+            }
+            if (pk < 300) { printf("  %s: silent (%d)\n", PRESETS[k].name[0], pk); quiet++; }
+            if (pk >= 32767) { printf("  %s: clipped (%d)\n", PRESETS[k].name[0], pk); loud++; }
+            n++;
+            ev_push(EV_KILL, 0, 0, 0, 0, 0);
+            block();
+        }
+        CHECK(n == NP600 && !quiet && !loud, "14. P600's sounds: %u played, %u silent, %u clipped", n, quiet, loud);
+        fresh();
+        prj.snd[0].engine = E_P600;
+        sound_preset(0, preset_at(E_P600, 0));
+        ev_push(EV_ON, 0, 48, 12, 0, 0);
+        block();
+        CHECK(sk_trk[0].p[P6_SUB] == 127 && sk_trk[0].p[P6_L2AMT] == 127 && sk_trk[0].p[P6_L2DST] == P6L2_OFF &&
+              sk_trk[0].p[P6_HPF] == 0 && sk_trk[0].p[P6_NOIS] == 0 && sk_trk[0].p[P6_PMD2] == 0 && sk_trk[0].p[P6_SLOPE] == 0 &&
+              sk_trk[0].p[P6_VINT] == 24, "14. P600: Guru-600's later extras as its factory programs have them");
+        for (j = 0; j < 4u; j++) {
+            fresh();
+            prj.snd[0].engine = E_P600;
+            sound_preset(0, preset_at(E_P600, 0));
+            prj.snd[0].p[P_S0] = prj.snd[0].p[P_S2] = 5;   /* (SAW+P on both) */
+            prj.snd[0].p[P_S3] = 19;                       /* (B a fifth over A: SYNC is heard) */
+            prj.snd[0].p[P_ECHO] = prj.snd[0].p[P_VERB] = 0;
+            prj.snd[0].p[P_LFOD] = LFD_OFF;
+            prj.p6[0][PX_SYNC] = (int8_t)(j == 1u);
+            prj.p6[0][PX_PMENV] = 0;
+            prj.p6[0][PX_PMB] = (int8_t)(j == 2u ? 90 : 0);
+            prj.p6[0][PX_PMDST] = (int8_t)(j == 2u ? 3 : 0);
+            if (j == 3u) {
+                prj.snd[0].p[P_LFOD] = LFD_SHAPE;
+                prj.snd[0].p[P_LFOR] = 10;
+                prj.snd[0].p[P_LFOA] = 15;
+            }
+            ev_push(EV_ON, 0, 48, 12, 0, 0);
+            sum[j] = 0;
+            for (i = 0; i < 40u; i++) {
+                block();
+                if (i >= 30u) for (q = 0; q < 2u * BLK; q++) sum[j] += out[q] < 0 ? -out[q] : out[q];
+            }
+        }
+        CHECK(sum[1] != sum[0] && sum[2] != sum[0] && sum[3] != sum[0], "14. P600: SYNC, POLY MOD and the LFO on SHAPE change the sound");
+        fresh();
+        for (j = 0; j < NTRK; j++) prj.snd[j].engine = E_PULSE;
+        for (j = 0; j < 4u; j++) prj.snd[j].engine = E_P600;
+        CHECK(!eng_free(4, E_P600) && !eng_free(4, E_JUNO) && eng_free(3, E_P600) && eng_free(4, E_ANALOG),
+              "14. P600 is heavy: four tracks at most");
+        printf("14. P600: %u sounds play, Guru-600's extras off, SYNC, POLY MOD and the LFO heard, four heavy tracks: %s\n", n,
+               fails ? "NO" : "ok");
+    }
     if (fails) { printf("features_test: %d failures\n", fails); return 1; }
     printf("features_test: passed\n");
     return 0;

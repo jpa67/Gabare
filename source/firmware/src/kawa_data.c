@@ -28,16 +28,16 @@ static const char *dx_name(uint32_t k);
 static const char *mv_name(uint32_t k);
 #define NTRK 6u                                /* six tracks: the FM-1's audio interrupt keeps a wide margin */
 enum { E_PULSE, E_WAVE, E_XNOISE, E_FM, E_KIT, E_XSAMPLE, E_ANALOG, E_PHASE, E_LOFI, E_VOICE, E_TRIO, E_WHEEL, E_PHYS, E_STRING, E_ADD,
-       E_NOISE, E_DIGI, E_ACID, E_JUNO, E_ENSEMBLE, E_VPS, E_MACRO, E_N };
+       E_NOISE, E_DIGI, E_ACID, E_JUNO, E_ENSEMBLE, E_VPS, E_MACRO, E_P600, E_N };
 /* (Gabare 0.9) E_XNOISE (KAWA's BRUIT) and E_XSAMPLE (SAMPLE) are retired: their numbers stay (they are in the songs),
  * nothing plays them, a song's sound on one becomes NOISE or KIT (prj_sanitize). NOISE and DIGITAL (FM4) are SLOOP's
  * (Felucca's), in Skiff's form like the engines from E_SK0 on (kawa_sk.c); (Gabare 0.13) ACID, JUNO, ENSEMBLE (STRINGS),
- * VPS and MACRO are Clipper's (3dSam), in the same form */
+ * VPS and MACRO are Clipper's (3dSam), in the same form; (0.14) P600 is Guru-600's (Marc Massé) */
 #define E_RETIRED(e) ((e) == E_XNOISE || (e) == E_XSAMPLE)
 /* (0.9) the engines as the strip shows them and ARP + PRESETS goes through them: KAWA's first, NOISE by them, FM4 by FM */
-static const uint8_t ENG_ORDER[] = {E_PULSE, E_WAVE, E_NOISE, E_FM, E_DIGI, E_KIT, E_ANALOG, E_ACID, E_JUNO, E_PHASE, E_VPS,
+static const uint8_t ENG_ORDER[] = {E_PULSE, E_WAVE, E_NOISE, E_FM, E_DIGI, E_KIT, E_ANALOG, E_ACID, E_JUNO, E_P600, E_PHASE, E_VPS,
                                     E_LOFI, E_VOICE, E_TRIO, E_WHEEL, E_ENSEMBLE, E_PHYS, E_STRING, E_ADD, E_MACRO};   /* ((0.13)
-                                    * Clipper's by their kin: ACID and JUNO by ANALOG, VPS by PHASE, ENSEMBLE by WHEEL) */
+                                    * Clipper's by their kin: ACID and JUNO by ANALOG, VPS by PHASE, ENSEMBLE by WHEEL; (0.14) P600 by them) */
 #define ENG_NORDER ((uint32_t)(sizeof ENG_ORDER / sizeof ENG_ORDER[0]))
 typedef char eng_order_all[ENG_NORDER == E_N - 2u ? 1 : -1];
 static uint32_t eng_pos(uint32_t e)             /* where an engine is in ENG_ORDER */
@@ -49,14 +49,14 @@ static uint32_t eng_pos(uint32_t e)             /* where an engine is in ENG_ORD
 }   /* (Fm1Studio) from E_SK0 on: Skiff's (kawa_sk.c) */
 #define E_SK0 E_ANALOG
 static const char *const ENGINE_NAMES[LANG_N][E_N] = {{"CARRE", "ONDE", "-", "FM", "KIT", "-", "ANALOG", "PHASE", "LOFI", "VOIX", "TRIO", "ORGUE", "PHYS", "CORDE", "ADD", "BRUIT", "FM4",
-                                                       "ACID", "JUNO", "ENSEMBLE", "VPS", "MACRO"},
+                                                       "ACID", "JUNO", "ENSEMBLE", "VPS", "MACRO", "P600"},
                                                       {"PULSE", "WAVE", "-", "FM", "KIT", "-", "ANALOG", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "STRING", "ADD", "NOISE", "FM4",
-                                                       "ACID", "JUNO", "ENSEMBLE", "VPS", "MACRO"},
+                                                       "ACID", "JUNO", "ENSEMBLE", "VPS", "MACRO", "P600"},
                                                       {"PULSO", "ONDA", "-", "FM", "KIT", "-", "ANALOG", "FASE", "LOFI", "VOZ", "TRIO", "ORGANO", "FISICO", "CUERDA", "ADD", "RUIDO", "FM4",
-                                                       "ACID", "JUNO", "ENSEMBLE", "VPS", "MACRO"}};
+                                                       "ACID", "JUNO", "ENSEMBLE", "VPS", "MACRO", "P600"}};
 #define ENGINE_NAME ENGINE_NAMES[lang]
 static const uint8_t ENGINE_ICON[E_N] = {ICO_PULSE, ICO_WAVE, ICO_NOISE, ICO_FM, ICO_KIT, ICO_SAMPLE, ICO_LPF, ICO_SHAPE, ICO_PIXEL, ICO_VIB, ICO_TRI3, ICO_DISC, ICO_RING, ICO_BEND, ICO_VOL,
-                                        ICO_NOISE, ICO_FM, ICO_BASS, ICO_UNI, ICO_TREM, ICO_BPF, ICO_TARGET};
+                                        ICO_NOISE, ICO_FM, ICO_BASS, ICO_UNI, ICO_TREM, ICO_BPF, ICO_TARGET, ICO_LPF};
 
 /* ---- themes (OPTIONS, KNOB 1): the screen's colours. KAWA is the look of 0.1 */
 typedef struct {
@@ -199,6 +199,14 @@ static const char *const L_SK_JUNO_4[] = {"0", "1", "2", "3", "0", "1", "2", "3"
 static const char *const L_SK_JUNO_7[] = {"OFF", "I", "II", "I+II", "OFF", "I", "II", "I+II", "OFF", "I", "II", "I+II"};
 static const char *const L_SK_MACRO_0[] = {"ACCORD", "ESSAIM", "ADDITIF", "PAROLE", "CHORD", "SWARM", "ADDTV", "SPEECH",
                                            "ACORDE", "ENJAMBRE", "ADITIVO", "HABLA"};
+/* (Gabare 0.14) P600's (Guru-600's): an oscillator's waves (bit 0 saw, 1 triangle, 2 pulse), POLY MOD's destinations,
+ * the keyboard's share of the cutoff */
+static const char *const L_SK_P600_0[] = {"OFF", "SCIE", "TRI", "SCIE+T", "PULSE", "SCIE+P", "TRI+P", "TOUT",
+                                          "OFF", "SAW", "TRI", "SAW+T", "PULSE", "SAW+P", "TRI+P", "ALL",
+                                          "OFF", "SIERRA", "TRI", "SIER+T", "PULSO", "SIER+P", "TRI+P", "TODO"};
+static const char *const L_P6_PMD[] = {"OFF", "FRQ A", "FILTRE", "LES 2", "OFF", "FRQ A", "FILTER", "BOTH",
+                                       "OFF", "FRC A", "FILTRO", "AMBOS"};
+static const char *const L_P6_KBD[] = {"OFF", "DEMI", "PLEIN", "OFF", "HALF", "FULL", "OFF", "MEDIO", "TODO"};
 #define PDN(fr, en, es) {fr, en, es}
 #define PD_NONE {{0, 0, 0}, 0, 0, 0, 0}
 #define PD_ENV {PDN("ATTAQUE", "ATTACK", "ATAQUE"), 0, 15, K_MS, 0}, {PDN("DECLIN", "DECAY", "CAIDA"), 0, 15, K_MS, 0}, \
@@ -390,18 +398,42 @@ static const pdesc_t PDESC[E_N][NPARAM] = {
      {PDN("DECLIN", "DECAY", "CAIDA"), 0, 127, K_NUM, 0},
      {PDN("PORTE", "LPG", "PUERTA"), 0, 127, K_NUM, 0},
      PD_ENV, PD_MIX, PD_FX, PD_LFO, PD_MOD},
+    /* (Gabare 0.14) P600, Guru-600's (skiff/eng_p600.c): the panel's other twelve are P6D (FILTER ENV, OSC 2, POLY MOD) */
+    {{PDN("ONDE A", "A WAVE", "ONDA A"), 0, 7, K_LIST, L_SK_P600_0},
+     {PDN("FREQ A", "A FREQ", "FREC A"), 0, 63, K_NUM, 0},
+     {PDN("ONDE B", "B WAVE", "ONDA B"), 0, 7, K_LIST, L_SK_P600_0},
+     {PDN("FREQ B", "B FREQ", "FREC B"), 0, 63, K_NUM, 0},
+     {PDN("COUPURE", "CUTOFF", "CORTE"), 0, 127, K_NUM, 0},
+     {PDN("RES", "RES", "RES"), 0, 127, K_NUM, 0},
+     {PDN("MELANGE", "MIX", "MEZCLA"), 0, 127, K_NUM, 0},
+     {PDN("ENV FLT", "FLT ENV", "ENV FLT"), 0, 127, K_NUM, 0},
+     PD_ENV, PD_MIX, PD_FX, PD_LFO, PD_MOD},
 };
+/* (Gabare 0.14) P600's panel past its SOUND 1-2, kept in the project (prj.p6[t]): FILTER ENV, OSC 2, POLY MOD as the
+ * Prophet-600's (Guru-600's eng_p600.c P6_FATK .. P6_KBD) */
+#define P6_N 12u
+enum { PX_ATT, PX_DEC, PX_SUS, PX_REL, PX_PWA, PX_PWB, PX_BFIN, PX_SYNC, PX_PMENV, PX_PMB, PX_PMDST, PX_KBD };
+static const pdesc_t P6D[P6_N] = {
+    {PDN("ATTAQUE", "ATTACK", "ATAQUE"), 0, 127, K_NUM, 0}, {PDN("DECLIN", "DECAY", "CAIDA"), 0, 127, K_NUM, 0},
+    {PDN("TENUE", "SUSTAIN", "SOSTEN"), 0, 127, K_NUM, 0}, {PDN("RELACHE", "RELEASE", "SUELTA"), 0, 127, K_NUM, 0},
+    {PDN("LARG A", "PW A", "ANCHO A"), 0, 127, K_NUM, 0}, {PDN("LARG B", "PW B", "ANCHO B"), 0, 127, K_NUM, 0},
+    {PDN("B FIN", "B FINE", "B FINO"), 0, 127, K_NUM, 0}, {PDN("SYNC", "SYNC", "SYNC"), 0, 1, K_LIST, L_ONOFF},
+    {PDN("PM ENV", "PM ENV", "PM ENV"), 0, 127, K_NUM, 0}, {PDN("PM B", "PM B", "PM B"), 0, 127, K_NUM, 0},
+    {PDN("PM VERS", "PM DEST", "PM DEST"), 0, 3, K_LIST, L_P6_PMD}, {PDN("CLAVIER", "KEYB", "TECLADO"), 0, 2, K_LIST, L_P6_KBD}};
+/* an empty panel (Guru-600's P6_EMPTY_EXT): the filter envelope 0 70 64 40, square pulses, no sync, no POLY MOD, FULL */
+static const int8_t P6_INIT[P6_N] = {0, 70, 64, 40, 64, 64, 0, 0, 0, 0, 0, 2};
 /* the pages of the SOUND page (EDIT again: the next one); the FM track has two more: its operators; a SAMPLE
  * track one: its sample's edit. Every track has its TABLE last */
-enum { SP_SON1, SP_SON2, SP_OP, SP_OPENV, SP_SMP, SP_FX, SP_LFO, SP_MOD, SP_TABLE, SP_N };
-static const uint8_t SP_FIRST[SP_N] = {P_S0, P_S4, 0, 0, 0, P_FXT, P_LFOD, P_MENVA, 0};
+enum { SP_SON1, SP_SON2, SP_OP, SP_OPENV, SP_SMP, SP_FX, SP_LFO, SP_MOD, SP_TABLE, SP_P6ENV, SP_P6OSC, SP_P6PM, SP_N };
+static const uint8_t SP_FIRST[SP_N] = {P_S0, P_S4, 0, 0, 0, P_FXT, P_LFOD, P_MENVA, 0, PX_ATT, PX_PWA, PX_PMENV};   /* (PX_*: in prj.p6) */
 static const char *const SP_NAMES[LANG_N][SP_N] = {
-    {"SON", "SON 2", "OPERATEUR", "ENV OPERAT", "SAMPLE", "EFFET", "LFO", "MODULATION", "TABLE"},
-    {"SOUND", "SOUND 2", "OPERATOR", "OP ENVELOPE", "SAMPLE EDIT", "EFFECT", "LFO", "MODULATION", "TABLE"},
-    {"SONIDO", "SONIDO 2", "OPERADOR", "ENV OPERAD", "EDITAR SAMPLE", "EFECTO", "LFO", "MODULACION", "TABLA"}};
+    {"SON", "SON 2", "OPERATEUR", "ENV OPERAT", "SAMPLE", "EFFET", "LFO", "MODULATION", "TABLE", "ENV FILTRE", "OSC 2", "POLY MOD"},
+    {"SOUND", "SOUND 2", "OPERATOR", "OP ENVELOPE", "SAMPLE EDIT", "EFFECT", "LFO", "MODULATION", "TABLE", "FILTER ENV", "OSC 2", "POLY MOD"},
+    {"SONIDO", "SONIDO 2", "OPERADOR", "ENV OPERAD", "EDITAR SAMPLE", "EFECTO", "LFO", "MODULACION", "TABLA", "ENV FILTRO", "OSC 2", "POLY MOD"}};
 static const uint8_t SP_LIST_FM[8] = {SP_SON1, SP_SON2, SP_OP, SP_OPENV, SP_FX, SP_LFO, SP_MOD, SP_TABLE};
 static const uint8_t SP_LIST_SMP[7] = {SP_SON1, SP_SON2, SP_SMP, SP_FX, SP_LFO, SP_MOD, SP_TABLE};
 static const uint8_t SP_LIST[6] = {SP_SON1, SP_SON2, SP_FX, SP_LFO, SP_MOD, SP_TABLE};
+static const uint8_t SP_LIST_P6[9] = {SP_SON1, SP_SON2, SP_P6ENV, SP_P6OSC, SP_P6PM, SP_FX, SP_LFO, SP_MOD, SP_TABLE};   /* ((0.14) P600) */
 /* an FM operator's knobs (OPERATOR, OP ENV): what they change in the patch is in kawa_edit.c (op_get, op_set) */
 enum { OPK_LEVEL, OPK_RATIO, OPK_FINE, OPK_DET, OPK_ATT, OPK_DEC, OPK_SUS, OPK_REL, OPK_N };
 static const char *const OPK_NAMES[LANG_N][OPK_N] = {
@@ -761,7 +793,525 @@ static const preset_t PRESETS[] = {
     {{"TALK BASS", "TALK BASS", "TALK BASS"}, E_MACRO, {3, 40, 50, 100, 127, 0, 0, 0}, {0, 13, 13, 3}, 0},
     {{"MAMA", "MAMA", "MAMA"}, E_MACRO, {3, 120, 64, 100, 127, 0, 0, 0}, {1, 13, 13, 4}, 0},
     {{"OI LEAD", "OI LEAD", "OI LEAD"}, E_MACRO, {3, 24, 70, 90, 127, 0, 0, 0}, {1, 13, 13, 4}, 0},
+    /* ((Gabare 0.14) from Guru-600 1.7.0 (Marc Massé): P600, its programs (their panels and LFOs in P600_X):
+     * 1-100 the Prophet-600's factory programs (Sequential Circuits, 1982, from GliGli's p600fw), 101-200 the v2022
+     * Patch Collection 1 (Andy, el-folie, imogen, Jpro600k, Matrix12x), 201-255 Guru-600's own (Surge XT's adapted,
+     * Claes Johanson, then Marc's). The envelope on KAWA's scale; the filter's is the panel's */
+    {{"ORGAN I", "ORGAN I", "ORGAN I"}, E_P600, {4, 12, 4, 12, 36, 60, 66, 9}, {0, 5, 10, 0}, 0},
+    {{"CL. BRASS", "CL. BRASS", "CL. BRASS"}, E_P600, {1, 12, 1, 12, 26, 0, 66, 45}, {0, 13, 14, 8}, 0},
+    {{"STRINGS 2", "STRINGS 2", "STRINGS 2"}, E_P600, {4, 12, 4, 12, 72, 6, 64, 0}, {10, 0, 15, 13}, 0},
+    {{"P.GLIDE I", "P.GLIDE I", "P.GLIDE I"}, E_P600, {4, 24, 4, 24, 29, 26, 52, 63}, {0, 15, 15, 15}, 0},
+    {{"METALLIC I", "METALLIC I", "METALLIC I"}, E_P600, {2, 12, 6, 33, 0, 0, 0, 73}, {0, 10, 15, 13}, 0},
+    {{"TRI OCT REL", "TRI OCT REL", "TRI OCT REL"}, E_P600, {2, 12, 2, 24, 51, 26, 56, 0}, {0, 0, 15, 13}, 0},
+    {{"POWERSYNTH", "POWERSYNTH", "POWERSYNTH"}, E_P600, {2, 24, 6, 12, 37, 62, 38, 0}, {0, 0, 15, 9}, 0},
+    {{"MINI-LEAD", "MINI-LEAD", "MINI-LEAD"}, E_P600, {1, 24, 7, 24, 0, 40, 34, 45}, {0, 0, 15, 12}, 0},
+    {{"P.GLIDE II", "P.GLIDE II", "P.GLIDE II"}, E_P600, {5, 24, 5, 36, 67, 20, 60, 0}, {10, 0, 15, 13}, 0},
+    {{"VIDEOGAMES", "VIDEOGAMES", "VIDEOGAMES"}, E_P600, {0, 0, 4, 0, 0, 126, 0, 127}, {0, 14, 15, 15}, 0},
+    {{"ORGAN II", "ORGAN II", "ORGAN II"}, E_P600, {2, 12, 6, 36, 64, 10, 34, 0}, {0, 0, 15, 0}, 0},
+    {{"BRASS I", "BRASS I", "BRASS I"}, E_P600, {1, 12, 0, 12, 0, 0, 0, 118}, {8, 10, 8, 8}, 0},
+    {{"MUTED STR", "MUTED STR", "MUTED STR"}, E_P600, {4, 12, 4, 12, 52, 0, 60, 0}, {13, 9, 15, 13}, 0},
+    {{"CLAV I", "CLAV I", "CLAV I"}, E_P600, {4, 12, 4, 12, 34, 14, 70, 73}, {0, 15, 0, 0}, 0},
+    {{"PERC E.PNO", "PERC E.PNO", "PERC E.PNO"}, E_P600, {4, 19, 6, 24, 22, 22, 48, 27}, {0, 15, 0, 12}, 0},
+    {{"FLUTE 2", "FLUTE 2", "FLUTE 2"}, E_P600, {1, 36, 0, 36, 23, 12, 74, 36}, {8, 15, 9, 8}, 0},
+    {{"HARPSI I", "HARPSI I", "HARPSI I"}, E_P600, {4, 24, 4, 36, 80, 26, 96, 0}, {0, 14, 0, 0}, 0},
+    {{"SYNC I", "SYNC I", "SYNC I"}, E_P600, {1, 15, 1, 12, 51, 6, 20, 18}, {0, 14, 15, 0}, 0},
+    {{"CLUB ORGAN", "CLUB ORGAN", "CLUB ORGAN"}, E_P600, {4, 43, 2, 12, 17, 0, 76, 63}, {0, 14, 15, 0}, 0},
+    {{"SLEEP ORGS", "SLEEP ORGS", "SLEEP ORGS"}, E_P600, {4, 19, 4, 12, 34, 106, 24, 0}, {0, 12, 15, 8}, 0},
+    {{"ORG FLUTE", "ORG FLUTE", "ORG FLUTE"}, E_P600, {2, 12, 2, 12, 37, 62, 66, 0}, {0, 0, 15, 0}, 0},
+    {{"BRASS II", "BRASS II", "BRASS II"}, E_P600, {5, 12, 5, 12, 0, 0, 56, 127}, {5, 9, 11, 12}, 0},
+    {{"LIGHT STR", "LIGHT STR", "LIGHT STR"}, E_P600, {4, 24, 4, 24, 75, 0, 66, 0}, {15, 0, 15, 13}, 0},
+    {{"CLAV II", "CLAV II", "CLAV II"}, E_P600, {4, 12, 4, 12, 0, 0, 50, 109}, {0, 13, 7, 13}, 0},
+    {{"ICE CREAM", "ICE CREAM", "ICE CREAM"}, E_P600, {2, 57, 2, 56, 39, 24, 40, 27}, {0, 13, 0, 12}, 0},
+    {{"MUTED", "MUTED", "MUTED"}, E_P600, {4, 19, 6, 24, 14, 16, 68, 36}, {0, 13, 0, 10}, 0},
+    {{"SYNC II", "SYNC II", "SYNC II"}, E_P600, {4, 20, 4, 12, 54, 12, 68, 27}, {0, 0, 7, 9}, 0},
+    {{"FULL BASS", "FULL BASS", "FULL BASS"}, E_P600, {4, 0, 4, 0, 23, 22, 64, 63}, {0, 13, 15, 13}, 0},
+    {{"MOVIES", "MOVIES", "MOVIES"}, E_P600, {7, 0, 6, 12, 32, 36, 68, 127}, {14, 10, 15, 14}, 0},
+    {{"LEECHES", "LEECHES", "LEECHES"}, E_P600, {0, 63, 6, 63, 55, 106, 64, 0}, {14, 13, 15, 15}, 0},
+    {{"ORG CHORUS", "ORG CHORUS", "ORG CHORUS"}, E_P600, {4, 12, 4, 12, 38, 60, 66, 9}, {0, 5, 10, 0}, 0},
+    {{"BACH TRPT", "BACH TRPT", "BACH TRPT"}, E_P600, {1, 24, 1, 24, 0, 10, 0, 109}, {5, 10, 8, 5}, 0},
+    {{"LOW STR 2", "LOW STR 2", "LOW STR 2"}, E_P600, {4, 12, 4, 12, 61, 20, 64, 0}, {10, 0, 15, 13}, 0},
+    {{"HARMONICA 2", "HARMONICA 2", "HARMONICA 2"}, E_P600, {4, 40, 0, 24, 64, 12, 0, 18}, {5, 5, 10, 0}, 0},
+    {{"WURLIE", "WURLIE", "WURLIE"}, E_P600, {4, 24, 2, 24, 11, 16, 90, 100}, {0, 15, 0, 13}, 0},
+    {{"DINKITY", "DINKITY", "DINKITY"}, E_P600, {6, 54, 2, 24, 39, 0, 26, 82}, {0, 14, 0, 13}, 0},
+    {{"BUDDY", "BUDDY", "BUDDY"}, E_P600, {4, 24, 6, 24, 29, 0, 48, 73}, {0, 15, 13, 12}, 0},
+    {{"CUT BASS", "CUT BASS", "CUT BASS"}, E_P600, {4, 12, 4, 0, 60, 42, 72, 0}, {0, 0, 15, 13}, 0},
+    {{"ECHO-REP", "ECHO-REP", "ECHO-REP"}, E_P600, {1, 36, 1, 36, 23, 8, 0, 63}, {0, 5, 14, 15}, 0},
+    {{"SCREAMIN", "SCREAMIN", "SCREAMIN"}, E_P600, {4, 44, 2, 33, 42, 26, 20, 118}, {0, 15, 7, 15}, 0},
+    {{"CHIFFY ORG", "CHIFFY ORG", "CHIFFY ORG"}, E_P600, {2, 43, 7, 12, 52, 18, 64, 100}, {0, 0, 15, 0}, 0},
+    {{"BRASS III", "BRASS III", "BRASS III"}, E_P600, {5, 12, 5, 12, 0, 0, 62, 127}, {8, 10, 8, 8}, 0},
+    {{"ARCO STR", "ARCO STR", "ARCO STR"}, E_P600, {4, 12, 4, 12, 46, 0, 66, 9}, {9, 15, 6, 8}, 0},
+    {{"RUNAWAY", "RUNAWAY", "RUNAWAY"}, E_P600, {4, 24, 0, 0, 40, 68, 94, 0}, {5, 0, 15, 8}, 0},
+    {{"HONKYTONK", "HONKYTONK", "HONKYTONK"}, E_P600, {4, 21, 1, 12, 74, 0, 66, 73}, {0, 8, 4, 5}, 0},
+    {{"WHISTLE", "WHISTLE", "WHISTLE"}, E_P600, {2, 34, 0, 0, 42, 0, 70, 9}, {8, 8, 15, 5}, 0},
+    {{"ANGELIC", "ANGELIC", "ANGELIC"}, E_P600, {4, 24, 4, 24, 39, 62, 66, 0}, {14, 0, 15, 13}, 0},
+    {{"HARD LEAD", "HARD LEAD", "HARD LEAD"}, E_P600, {7, 29, 3, 0, 40, 26, 70, 36}, {0, 14, 15, 8}, 0},
+    {{"HARP 2", "HARP 2", "HARP 2"}, E_P600, {4, 24, 4, 24, 0, 0, 50, 118}, {0, 0, 11, 15}, 0},
+    {{"INDIGEST", "INDIGEST", "INDIGEST"}, E_P600, {2, 12, 4, 33, 17, 52, 0, 73}, {0, 10, 15, 13}, 0},
+    {{"DIST ORGAN", "DIST ORGAN", "DIST ORGAN"}, E_P600, {4, 24, 0, 0, 70, 0, 24, 9}, {0, 0, 15, 0}, 0},
+    {{"DIG BRASS", "DIG BRASS", "DIG BRASS"}, E_P600, {7, 24, 7, 12, 0, 50, 90, 36}, {10, 13, 15, 14}, 0},
+    {{"HIGH STR", "HIGH STR", "HIGH STR"}, E_P600, {4, 36, 4, 36, 75, 8, 62, 0}, {13, 0, 15, 12}, 0},
+    {{"PULSEMOD I", "PULSEMOD I", "PULSEMOD I"}, E_P600, {4, 31, 4, 24, 1, 26, 70, 63}, {0, 8, 10, 15}, 0},
+    {{"HI PLUCKY", "HI PLUCKY", "HI PLUCKY"}, E_P600, {5, 63, 5, 63, 52, 6, 66, 36}, {0, 10, 1, 5}, 0},
+    {{"DESC BELLS", "DESC BELLS", "DESC BELLS"}, E_P600, {2, 24, 6, 34, 51, 28, 0, 45}, {0, 15, 0, 15}, 0},
+    {{"HARPSISYN", "HARPSISYN", "HARPSISYN"}, E_P600, {4, 63, 5, 24, 80, 0, 52, 0}, {0, 0, 8, 8}, 0},
+    {{"NASAL BASS", "NASAL BASS", "NASAL BASS"}, E_P600, {1, 0, 0, 12, 27, 48, 52, 63}, {0, 0, 15, 0}, 0},
+    {{"XYLOPHONE 2", "XYLOPHONE 2", "XYLOPHONE 2"}, E_P600, {2, 63, 2, 24, 0, 0, 38, 100}, {0, 13, 5, 13}, 0},
+    {{"OBNOXIOUS", "OBNOXIOUS", "OBNOXIOUS"}, E_P600, {4, 12, 7, 0, 0, 58, 0, 127}, {15, 14, 15, 15}, 0},
+    {{"CATHEDRAL 2", "CATHEDRAL 2", "CATHEDRAL 2"}, E_P600, {4, 12, 4, 36, 64, 0, 46, 0}, {8, 0, 15, 9}, 0},
+    {{"SLOW BRASS", "SLOW BRASS", "SLOW BRASS"}, E_P600, {3, 12, 3, 12, 40, 0, 52, 73}, {10, 12, 8, 10}, 0},
+    {{"ARCO BASS", "ARCO BASS", "ARCO BASS"}, E_P600, {6, 12, 4, 12, 64, 0, 54, 18}, {8, 10, 6, 8}, 0},
+    {{"FROG CITY", "FROG CITY", "FROG CITY"}, E_P600, {0, 0, 4, 0, 20, 126, 0, 9}, {10, 0, 0, 0}, 0},
+    {{"DOG'S BARK", "DOG'S BARK", "DOG'S BARK"}, E_P600, {5, 36, 4, 15, 58, 6, 0, 0}, {5, 5, 0, 0}, 0},
+    {{"CAT'S MEOW", "CAT'S MEOW", "CAT'S MEOW"}, E_P600, {4, 34, 0, 0, 49, 38, 88, 54}, {12, 15, 15, 8}, 0},
+    {{"SUST SYNC", "SUST SYNC", "SUST SYNC"}, E_P600, {7, 4, 4, 12, 76, 12, 54, 127}, {5, 0, 15, 15}, 0},
+    {{"MODOR", "MODOR", "MODOR"}, E_P600, {4, 0, 4, 0, 34, 84, 56, 0}, {0, 12, 15, 15}, 0},
+    {{"TACK SYNTH", "TACK SYNTH", "TACK SYNTH"}, E_P600, {6, 24, 6, 24, 64, 0, 90, 45}, {0, 10, 3, 9}, 0},
+    {{"STEEL DRUM 2", "STEEL DRUM 2", "STEEL DRUM 2"}, E_P600, {2, 24, 2, 21, 2, 0, 0, 73}, {0, 10, 4, 13}, 0},
+    {{"ORG PERC I", "ORG PERC I", "ORG PERC I"}, E_P600, {2, 43, 7, 12, 48, 26, 106, 9}, {0, 0, 15, 0}, 0},
+    {{"B.D.L.'S", "B.D.L.'S", "B.D.L.'S"}, E_P600, {4, 12, 4, 12, 36, 0, 66, 36}, {0, 12, 15, 13}, 0},
+    {{"R.F.M.", "R.F.M.", "R.F.M."}, E_P600, {5, 20, 4, 24, 10, 0, 50, 118}, {0, 0, 8, 0}, 0},
+    {{"HARMONIUM 2", "HARMONIUM 2", "HARMONIUM 2"}, E_P600, {4, 24, 4, 24, 65, 0, 56, 0}, {13, 8, 15, 8}, 0},
+    {{"METAL II", "METAL II", "METAL II"}, E_P600, {2, 36, 6, 44, 0, 0, 0, 82}, {0, 13, 0, 13}, 0},
+    {{"PM P.GLIDE", "PM P.GLIDE", "PM P.GLIDE"}, E_P600, {4, 22, 6, 24, 40, 68, 80, 0}, {5, 0, 15, 8}, 0},
+    {{"SYNC III", "SYNC III", "SYNC III"}, E_P600, {4, 10, 4, 12, 54, 0, 0, 27}, {0, 0, 7, 9}, 0},
+    {{"FAT OCTAVE", "FAT OCTAVE", "FAT OCTAVE"}, E_P600, {7, 12, 7, 0, 0, 46, 72, 127}, {0, 0, 15, 15}, 0},
+    {{"LO PLUCKY", "LO PLUCKY", "LO PLUCKY"}, E_P600, {4, 12, 6, 12, 29, 2, 76, 54}, {0, 8, 13, 8}, 0},
+    {{"SPACE RACE", "SPACE RACE", "SPACE RACE"}, E_P600, {4, 14, 4, 9, 40, 36, 0, 73}, {15, 8, 0, 0}, 0},
+    {{"ORG PERC 2", "ORG PERC 2", "ORG PERC 2"}, E_P600, {6, 8, 4, 12, 40, 28, 66, 27}, {0, 5, 15, 0}, 0},
+    {{"DETUNED", "DETUNED", "DETUNED"}, E_P600, {4, 12, 5, 12, 16, 0, 70, 100}, {0, 13, 7, 13}, 0},
+    {{"VOCAL HARM", "VOCAL HARM", "VOCAL HARM"}, E_P600, {2, 46, 2, 36, 42, 18, 38, 18}, {5, 0, 14, 5}, 0},
+    {{"SQ BUBBLES", "SQ BUBBLES", "SQ BUBBLES"}, E_P600, {4, 15, 4, 24, 31, 80, 82, 45}, {0, 15, 5, 15}, 0},
+    {{"METAL III", "METAL III", "METAL III"}, E_P600, {2, 12, 4, 33, 17, 0, 0, 45}, {0, 13, 1, 13}, 0},
+    {{"JOSEF", "JOSEF", "JOSEF"}, E_P600, {6, 5, 6, 36, 54, 0, 54, 0}, {5, 12, 15, 5}, 0},
+    {{"PW MOD II", "PW MOD II", "PW MOD II"}, E_P600, {4, 12, 4, 12, 0, 26, 70, 73}, {0, 8, 10, 15}, 0},
+    {{"LUCKY MAN", "LUCKY MAN", "LUCKY MAN"}, E_P600, {2, 12, 2, 12, 48, 58, 66, 63}, {8, 13, 15, 15}, 0},
+    {{"SUPERPERC", "SUPERPERC", "SUPERPERC"}, E_P600, {2, 33, 4, 12, 17, 126, 78, 82}, {0, 10, 7, 0}, 0},
+    {{"NOISESCRM", "NOISESCRM", "NOISESCRM"}, E_P600, {0, 12, 7, 0, 0, 116, 0, 118}, {8, 14, 15, 15}, 0},
+    {{"FULL ORGAN 2", "FULL ORGAN 2", "FULL ORGAN 2"}, E_P600, {4, 12, 4, 12, 40, 28, 66, 9}, {0, 5, 15, 0}, 0},
+    {{"FILT FUNK", "FILT FUNK", "FILT FUNK"}, E_P600, {2, 24, 6, 12, 0, 42, 20, 127}, {0, 14, 8, 0}, 0},
+    {{"BANJO 2", "BANJO 2", "BANJO 2"}, E_P600, {4, 17, 4, 12, 32, 0, 66, 54}, {0, 8, 0, 5}, 0},
+    {{"CLAV III", "CLAV III", "CLAV III"}, E_P600, {4, 12, 4, 12, 11, 0, 42, 127}, {0, 14, 0, 9}, 0},
+    {{"PW MOD III", "PW MOD III", "PW MOD III"}, E_P600, {4, 24, 4, 24, 66, 0, 62, 9}, {9, 12, 15, 14}, 0},
+    {{"DRUNKEN", "DRUNKEN", "DRUNKEN"}, E_P600, {4, 8, 0, 12, 48, 28, 0, 0}, {9, 15, 0, 9}, 0},
+    {{"TEARS", "TEARS", "TEARS"}, E_P600, {6, 12, 7, 48, 43, 0, 28, 0}, {0, 0, 15, 5}, 0},
+    {{"FIFTHS LEAD", "FIFTHS LEAD", "FIFTHS LEAD"}, E_P600, {1, 21, 1, 24, 33, 0, 64, 54}, {5, 12, 15, 12}, 0},
+    {{"OOPS!", "OOPS!", "OOPS!"}, E_P600, {4, 45, 4, 0, 46, 0, 96, 36}, {0, 15, 0, 8}, 0},
+    {{"ALIEN", "ALIEN", "ALIEN"}, E_P600, {0, 2, 2, 21, 34, 104, 0, 0}, {15, 0, 15, 15}, 0},
+    {{"GLIGLI CLAV", "GLIGLI CLAV", "GLIGLI CLAV"}, E_P600, {4, 22, 4, 12, 127, 126, 63, 0}, {0, 15, 0, 6}, 0},
+    {{"CHORUS EP", "CHORUS EP", "CHORUS EP"}, E_P600, {7, 33, 1, 34, 22, 18, 63, 31}, {0, 15, 7, 15}, 0},
+    {{"PIANO 2", "PIANO 2", "PIANO 2"}, E_P600, {1, 23, 6, 34, 21, 0, 51, 125}, {0, 15, 4, 13}, 0},
+    {{"TAP ME TWIC", "TAP ME TWIC", "TAP ME TWIC"}, E_P600, {5, 22, 3, 12, 21, 24, 75, 77}, {0, 15, 8, 15}, 0},
+    {{"PWM PIANO", "PWM PIANO", "PWM PIANO"}, E_P600, {7, 33, 1, 34, 29, 4, 63, 64}, {0, 15, 5, 15}, 0},
+    {{"VOCAL PIANO", "VOCAL PIANO", "VOCAL PIANO"}, E_P600, {3, 39, 1, 29, 0, 14, 63, 28}, {4, 15, 0, 15}, 0},
+    {{"EP", "EP", "EP"}, E_P600, {2, 44, 2, 13, 34, 0, 77, 127}, {0, 15, 0, 13}, 0},
+    {{"PIANORGANIS", "PIANORGANIS", "PIANORGANIS"}, E_P600, {5, 24, 2, 23, 41, 52, 85, 41}, {2, 15, 0, 10}, 0},
+    {{"PLAIN PIANO", "PLAIN PIANO", "PLAIN PIANO"}, E_P600, {5, 12, 1, 26, 58, 0, 63, 67}, {0, 15, 0, 14}, 0},
+    {{"PIANET", "PIANET", "PIANET"}, E_P600, {3, 18, 7, 21, 42, 6, 53, 70}, {0, 15, 8, 15}, 0},
+    {{"POLY GLIDE", "POLY GLIDE", "POLY GLIDE"}, E_P600, {4, 24, 4, 24, 30, 38, 90, 58}, {2, 15, 10, 15}, 0},
+    {{"SOFT POLY", "SOFT POLY", "SOFT POLY"}, E_P600, {4, 11, 4, 10, 37, 0, 63, 38}, {0, 15, 6, 15}, 0},
+    {{"KOMETENMELO", "KOMETENMELO", "KOMETENMELO"}, E_P600, {4, 24, 4, 19, 24, 58, 64, 75}, {7, 15, 13, 15}, 0},
+    {{"5TH SWEEP", "5TH SWEEP", "5TH SWEEP"}, E_P600, {7, 13, 3, 18, 52, 46, 63, 0}, {0, 0, 15, 2}, 0},
+    {{"SLOW ATMO B", "SLOW ATMO B", "SLOW ATMO B"}, E_P600, {3, 13, 3, 20, 7, 0, 57, 75}, {4, 15, 14, 15}, 0},
+    {{"FOREVER 80S", "FOREVER 80S", "FOREVER 80S"}, E_P600, {5, 12, 1, 16, 14, 0, 57, 89}, {15, 15, 9, 15}, 0},
+    {{"FLY BY", "FLY BY", "FLY BY"}, E_P600, {1, 29, 1, 13, 61, 52, 64, 81}, {0, 0, 15, 15}, 0},
+    {{"FALLING ASL", "FALLING ASL", "FALLING ASL"}, E_P600, {7, 23, 6, 34, 0, 30, 63, 82}, {9, 14, 10, 15}, 0},
+    {{"NIGHT DRIVE", "NIGHT DRIVE", "NIGHT DRIVE"}, E_P600, {6, 31, 4, 27, 57, 118, 71, 0}, {0, 15, 9, 15}, 0},
+    {{"BLADE RUNNE", "BLADE RUNNE", "BLADE RUNNE"}, E_P600, {4, 0, 4, 14, 28, 48, 63, 53}, {9, 15, 15, 14}, 0},
+    {{"CENTER STAG", "CENTER STAG", "CENTER STAG"}, E_P600, {1, 13, 4, 0, 3, 78, 48, 97}, {0, 0, 15, 3}, 0},
+    {{"COMMON SYNC", "COMMON SYNC", "COMMON SYNC"}, E_P600, {6, 15, 2, 17, 57, 30, 67, 78}, {0, 0, 15, 0}, 0},
+    {{"DCO", "DCO", "DCO"}, E_P600, {6, 35, 2, 25, 44, 72, 82, 5}, {0, 0, 15, 0}, 0},
+    {{"I TOLD YOU", "I TOLD YOU", "I TOLD YOU"}, E_P600, {1, 12, 6, 0, 42, 40, 65, 64}, {0, 7, 9, 0}, 0},
+    {{"FUZZ GUITAR", "FUZZ GUITAR", "FUZZ GUITAR"}, E_P600, {4, 0, 0, 12, 49, 16, 61, 78}, {0, 15, 13, 12}, 0},
+    {{"CUT 2", "CUT 2", "CUT 2"}, E_P600, {1, 12, 1, 0, 0, 64, 80, 127}, {0, 9, 15, 12}, 0},
+    {{"PW PAD", "PW PAD", "PW PAD"}, E_P600, {5, 0, 1, 14, 75, 18, 63, 94}, {15, 15, 15, 15}, 0},
+    {{"MOOGYS", "MOOGYS", "MOOGYS"}, E_P600, {2, 23, 2, 25, 56, 78, 82, 5}, {0, 0, 15, 0}, 0},
+    {{"FUSION", "FUSION", "FUSION"}, E_P600, {1, 29, 1, 20, 0, 38, 67, 90}, {0, 15, 8, 6}, 0},
+    {{"MELODY", "MELODY", "MELODY"}, E_P600, {4, 30, 0, 0, 22, 0, 0, 60}, {0, 13, 15, 13}, 0},
+    {{"BREAD & BUT", "BREAD & BUT", "BREAD & BUT"}, E_P600, {1, 24, 1, 22, 15, 0, 72, 119}, {0, 15, 9, 15}, 0},
+    {{"BREAD & MAR", "BREAD & MAR", "BREAD & MAR"}, E_P600, {1, 11, 1, 19, 16, 8, 48, 99}, {0, 15, 4, 15}, 0},
+    {{"TROMBONE SE", "TROMBONE SE", "TROMBONE SE"}, E_P600, {2, 14, 1, 26, 0, 24, 86, 86}, {5, 15, 10, 15}, 0},
+    {{"ATTACK BRAS", "ATTACK BRAS", "ATTACK BRAS"}, E_P600, {3, 12, 3, 16, 34, 2, 63, 94}, {3, 15, 15, 14}, 0},
+    {{"BRIGHT BRAS", "BRIGHT BRAS", "BRIGHT BRAS"}, E_P600, {3, 11, 3, 13, 0, 24, 46, 127}, {0, 15, 9, 15}, 0},
+    {{"MILD BRASS", "MILD BRASS", "MILD BRASS"}, E_P600, {1, 12, 1, 15, 8, 2, 63, 48}, {10, 15, 4, 15}, 0},
+    {{"ELEGIAC BRA", "ELEGIAC BRA", "ELEGIAC BRA"}, E_P600, {1, 14, 5, 14, 0, 0, 63, 69}, {0, 10, 15, 15}, 0},
+    {{"ORCH. 1", "ORCH. 1", "ORCH. 1"}, E_P600, {3, 30, 3, 17, 9, 8, 57, 86}, {4, 0, 14, 14}, 0},
+    {{"ORCH. 2", "ORCH. 2", "ORCH. 2"}, E_P600, {4, 12, 4, 14, 26, 0, 96, 70}, {11, 0, 13, 15}, 0},
+    {{"ORCH. 3", "ORCH. 3", "ORCH. 3"}, E_P600, {3, 36, 3, 17, 40, 8, 63, 62}, {4, 0, 14, 12}, 0},
+    {{"ATTACK BASS", "ATTACK BASS", "ATTACK BASS"}, E_P600, {1, 12, 1, 0, 0, 28, 85, 127}, {0, 9, 15, 11}, 0},
+    {{"BASSICALLY", "BASSICALLY", "BASSICALLY"}, E_P600, {5, 9, 2, 12, 0, 26, 73, 112}, {0, 15, 0, 15}, 0},
+    {{"DOUBLE BASS", "DOUBLE BASS", "DOUBLE BASS"}, E_P600, {3, 10, 2, 7, 26, 10, 81, 62}, {2, 15, 4, 15}, 0},
+    {{"FUNKEY", "FUNKEY", "FUNKEY"}, E_P600, {1, 12, 1, 0, 0, 0, 85, 112}, {0, 9, 15, 11}, 0},
+    {{"YAZ BASS", "YAZ BASS", "YAZ BASS"}, E_P600, {5, 14, 6, 2, 25, 0, 63, 127}, {0, 15, 15, 3}, 0},
+    {{"INCREASE BA", "INCREASE BA", "INCREASE BA"}, E_P600, {5, 0, 4, 0, 0, 10, 57, 82}, {3, 8, 7, 10}, 0},
+    {{"SLAP BASS", "SLAP BASS", "SLAP BASS"}, E_P600, {6, 14, 2, 0, 6, 18, 64, 70}, {0, 7, 10, 14}, 0},
+    {{"UNISON FULL", "UNISON FULL", "UNISON FULL"}, E_P600, {4, 0, 4, 0, 23, 22, 63, 63}, {0, 13, 14, 13}, 0},
+    {{"DEEP SQUARE", "DEEP SQUARE", "DEEP SQUARE"}, E_P600, {4, 0, 4, 0, 0, 0, 71, 33}, {0, 15, 0, 4}, 0},
+    {{"PERFORMANCE", "PERFORMANCE", "PERFORMANCE"}, E_P600, {2, 9, 5, 15, 17, 14, 83, 83}, {0, 15, 13, 5}, 0},
+    {{"SPACE OBOE", "SPACE OBOE", "SPACE OBOE"}, E_P600, {3, 44, 3, 16, 11, 28, 63, 0}, {0, 15, 3, 5}, 0},
+    {{"WIND ORGAN", "WIND ORGAN", "WIND ORGAN"}, E_P600, {7, 44, 3, 24, 17, 72, 71, 64}, {0, 0, 15, 0}, 0},
+    {{"TOTALLY TRU", "TOTALLY TRU", "TOTALLY TRU"}, E_P600, {5, 15, 4, 21, 18, 24, 0, 93}, {0, 0, 15, 0}, 0},
+    {{"MY SPINETT", "MY SPINETT", "MY SPINETT"}, E_P600, {4, 23, 2, 25, 32, 18, 45, 127}, {0, 15, 3, 9}, 0},
+    {{"WOOD BLOCK", "WOOD BLOCK", "WOOD BLOCK"}, E_P600, {5, 40, 2, 26, 27, 52, 62, 31}, {4, 15, 0, 10}, 0},
+    {{"CLUBORGAN 2", "CLUBORGAN 2", "CLUBORGAN 2"}, E_P600, {4, 43, 2, 12, 17, 0, 75, 63}, {0, 14, 14, 0}, 0},
+    {{"CHIFFYORG 2", "CHIFFYORG 2", "CHIFFYORG 2"}, E_P600, {2, 43, 7, 12, 52, 18, 63, 100}, {0, 0, 14, 0}, 0},
+    {{"HARMONICA 3", "HARMONICA 3", "HARMONICA 3"}, E_P600, {4, 40, 0, 24, 64, 12, 0, 18}, {5, 5, 9, 0}, 0},
+    {{"RESO FLUTE", "RESO FLUTE", "RESO FLUTE"}, E_P600, {2, 37, 1, 20, 52, 126, 0, 0}, {0, 15, 0, 12}, 0},
+    {{"CAVE", "CAVE", "CAVE"}, E_P600, {2, 48, 6, 49, 39, 124, 44, 0}, {0, 15, 14, 15}, 0},
+    {{"PULSAR", "PULSAR", "PULSAR"}, E_P600, {7, 13, 3, 23, 53, 10, 63, 127}, {0, 0, 15, 15}, 0},
+    {{"VOX HUMANA", "VOX HUMANA", "VOX HUMANA"}, E_P600, {1, 15, 4, 15, 95, 8, 63, 0}, {0, 0, 15, 14}, 0},
+    {{"MOSKITO", "MOSKITO", "MOSKITO"}, E_P600, {4, 18, 4, 21, 25, 72, 45, 0}, {15, 15, 2, 15}, 0},
+    {{"VOICE", "VOICE", "VOICE"}, E_P600, {1, 0, 4, 61, 2, 62, 0, 0}, {0, 15, 7, 11}, 0},
+    {{"AW LASER HA", "AW LASER HA", "AW LASER HA"}, E_P600, {0, 0, 1, 0, 8, 104, 0, 67}, {0, 15, 0, 15}, 0},
+    {{"BEYOND JUPI", "BEYOND JUPI", "BEYOND JUPI"}, E_P600, {6, 43, 4, 30, 104, 112, 69, 0}, {0, 0, 15, 0}, 0},
+    {{"COMET STOPO", "COMET STOPO", "COMET STOPO"}, E_P600, {4, 0, 4, 12, 37, 88, 64, 0}, {0, 0, 15, 15}, 0},
+    {{"BUBBLE BOBB", "BUBBLE BOBB", "BUBBLE BOBB"}, E_P600, {1, 19, 6, 17, 101, 12, 0, 45}, {0, 0, 15, 15}, 0},
+    {{"SIMMONS TOM", "SIMMONS TOM", "SIMMONS TOM"}, E_P600, {6, 0, 4, 42, 34, 0, 49, 70}, {0, 15, 0, 15}, 0},
+    {{"FIFTHS", "FIFTHS", "FIFTHS"}, E_P600, {5, 16, 6, 25, 42, 6, 49, 52}, {7, 15, 10, 15}, 0},
+    {{"WAKE UP!", "WAKE UP!", "WAKE UP!"}, E_P600, {5, 23, 1, 19, 0, 40, 54, 120}, {0, 15, 5, 7}, 0},
+    {{"ONE TWO THR", "ONE TWO THR", "ONE TWO THR"}, E_P600, {4, 20, 1, 24, 101, 4, 63, 34}, {0, 15, 4, 15}, 0},
+    {{"PULSIFY", "PULSIFY", "PULSIFY"}, E_P600, {4, 11, 4, 14, 43, 24, 28, 57}, {0, 15, 5, 15}, 0},
+    {{"PHASE", "PHASE", "PHASE"}, E_P600, {1, 12, 1, 12, 5, 14, 65, 102}, {0, 0, 15, 15}, 0},
+    {{"NOISY STUFF", "NOISY STUFF", "NOISY STUFF"}, E_P600, {4, 45, 5, 15, 0, 28, 95, 81}, {0, 15, 11, 12}, 0},
+    {{"HARMONIC RE", "HARMONIC RE", "HARMONIC RE"}, E_P600, {4, 27, 3, 17, 48, 20, 62, 69}, {0, 15, 10, 15}, 0},
+    {{"NOISY STAB", "NOISY STAB", "NOISY STAB"}, E_P600, {5, 0, 7, 16, 0, 50, 63, 108}, {0, 15, 0, 15}, 0},
+    {{"SOFT STAB", "SOFT STAB", "SOFT STAB"}, E_P600, {1, 11, 7, 12, 25, 44, 63, 121}, {0, 15, 15, 13}, 0},
+    {{"CRISPY", "CRISPY", "CRISPY"}, E_P600, {2, 15, 2, 28, 14, 60, 83, 119}, {0, 15, 0, 15}, 0},
+    {{"CRYSTAL", "CRYSTAL", "CRYSTAL"}, E_P600, {3, 23, 1, 49, 40, 40, 93, 54}, {0, 15, 1, 15}, 0},
+    {{"SNOW BELL", "SNOW BELL", "SNOW BELL"}, E_P600, {3, 48, 2, 32, 23, 52, 63, 16}, {0, 2, 4, 15}, 0},
+    {{"GLOCKENSPIE", "GLOCKENSPIE", "GLOCKENSPIE"}, E_P600, {2, 23, 2, 25, 45, 82, 86, 5}, {3, 15, 0, 15}, 0},
+    {{"DEW", "DEW", "DEW"}, E_P600, {2, 41, 4, 41, 95, 40, 52, 57}, {6, 15, 13, 15}, 0},
+    {{"GONG 2", "GONG 2", "GONG 2"}, E_P600, {6, 29, 5, 21, 0, 24, 66, 80}, {0, 15, 5, 15}, 0},
+    {{"CHIME", "CHIME", "CHIME"}, E_P600, {6, 23, 7, 46, 0, 16, 35, 107}, {0, 15, 3, 15}, 0},
+    {{"TINKERBELL", "TINKERBELL", "TINKERBELL"}, E_P600, {2, 21, 2, 25, 0, 0, 86, 119}, {3, 15, 0, 15}, 0},
+    {{"HIGH BELLS", "HIGH BELLS", "HIGH BELLS"}, E_P600, {4, 54, 2, 39, 14, 18, 63, 82}, {0, 15, 1, 15}, 0},
+    {{"FLUTE BELLS", "FLUTE BELLS", "FLUTE BELLS"}, E_P600, {7, 23, 2, 49, 37, 116, 46, 0}, {0, 15, 0, 15}, 0},
+    {{"STEEL BARS", "STEEL BARS", "STEEL BARS"}, E_P600, {4, 15, 3, 18, 0, 16, 52, 106}, {0, 15, 2, 15}, 0},
+    {{"COLD WIND", "COLD WIND", "COLD WIND"}, E_P600, {2, 19, 4, 25, 64, 38, 54, 48}, {8, 15, 5, 15}, 0},
+    {{"PSYCHO CHOI", "PSYCHO CHOI", "PSYCHO CHOI"}, E_P600, {2, 25, 4, 29, 37, 124, 65, 0}, {11, 0, 11, 15}, 0},
+    {{"STRINGS I", "STRINGS I", "STRINGS I"}, E_P600, {6, 12, 5, 12, 83, 0, 77, 7}, {9, 14, 15, 13}, 0},
+    {{"FOGGY STRIN", "FOGGY STRIN", "FOGGY STRIN"}, E_P600, {3, 16, 3, 11, 66, 0, 63, 0}, {8, 15, 8, 15}, 0},
+    {{"RETRO PAD", "RETRO PAD", "RETRO PAD"}, E_P600, {5, 18, 5, 18, 29, 12, 67, 22}, {7, 13, 13, 15}, 0},
+    {{"PULSEMODI 2", "PULSEMODI 2", "PULSEMODI 2"}, E_P600, {4, 31, 4, 24, 0, 26, 69, 70}, {0, 8, 9, 15}, 0},
+    {{"WOBBLY CHUR", "WOBBLY CHUR", "WOBBLY CHUR"}, E_P600, {7, 22, 6, 31, 78, 56, 0, 0}, {15, 15, 7, 15}, 0},
+    {{"ROOM STRING", "ROOM STRING", "ROOM STRING"}, E_P600, {5, 24, 5, 24, 61, 0, 63, 29}, {7, 7, 15, 13}, 0},
+    {{"SH PAD", "SH PAD", "SH PAD"}, E_P600, {3, 24, 5, 30, 40, 24, 74, 62}, {0, 15, 8, 15}, 0},
+    {{"SHIMMER", "SHIMMER", "SHIMMER"}, E_P600, {1, 11, 7, 12, 81, 18, 63, 35}, {0, 0, 15, 15}, 0},
+    {{"BASS TWO", "BASS TWO", "BASS TWO"}, E_P600, {5, 12, 5, 12, 71, 38, 0, 1}, {0, 14, 15, 5}, 0},
+    {{"SAW LOFI", "SAW LOFI", "SAW LOFI"}, E_P600, {5, 12, 5, 12, 127, 0, 0, 0}, {0, 14, 15, 5}, 0},
+    {{"SQUARED", "SQUARED", "SQUARED"}, E_P600, {4, 26, 4, 24, 22, 88, 0, 18}, {0, 14, 15, 5}, 0},
+    {{"SUB 4", "SUB 4", "SUB 4"}, E_P600, {2, 63, 2, 12, 72, 0, 0, 75}, {0, 14, 15, 6}, 0},
+    {{"TACKY 2", "TACKY 2", "TACKY 2"}, E_P600, {1, 12, 1, 12, 42, 120, 0, 23}, {0, 12, 0, 5}, 0},
+    {{"INHARM STAB", "INHARM STAB", "INHARM STAB"}, E_P600, {4, 12, 4, 28, 30, 35, 61, 36}, {0, 10, 15, 5}, 0},
+    {{"MAJMIN STAB", "MAJMIN STAB", "MAJMIN STAB"}, E_P600, {1, 40, 1, 12, 90, 87, 64, 112}, {0, 14, 15, 5}, 0},
+    {{"DAMAGE", "DAMAGE", "DAMAGE"}, E_P600, {1, 12, 1, 12, 62, 114, 0, 12}, {0, 14, 15, 5}, 0},
+    {{"EVIL SEQ", "EVIL SEQ", "EVIL SEQ"}, E_P600, {1, 0, 1, 0, 58, 120, 0, 19}, {0, 15, 0, 5}, 0},
+    {{"SOFTSUIT", "SOFTSUIT", "SOFTSUIT"}, E_P600, {2, 24, 2, 56, 127, 0, 13, 0}, {4, 15, 1, 10}, 0},
+    {{"BANTER", "BANTER", "BANTER"}, E_P600, {4, 24, 4, 24, 95, 34, 0, 0}, {0, 14, 15, 4}, 0},
+    {{"BITTEN", "BITTEN", "BITTEN"}, E_P600, {4, 12, 1, 24, 123, 53, 64, 0}, {0, 10, 15, 5}, 0},
+    {{"CRAY", "CRAY", "CRAY"}, E_P600, {1, 24, 1, 24, 42, 0, 0, 9}, {0, 14, 15, 5}, 0},
+    {{"HARSH", "HARSH", "HARSH"}, E_P600, {1, 24, 4, 31, 61, 86, 50, 0}, {5, 14, 15, 4}, 0},
+    {{"SMOOTHNESS", "SMOOTHNESS", "SMOOTHNESS"}, E_P600, {1, 36, 1, 36, 30, 103, 0, 0}, {0, 14, 15, 5}, 0},
+    {{"SQUARE", "SQUARE", "SQUARE"}, E_P600, {4, 12, 4, 12, 3, 69, 0, 34}, {0, 9, 9, 5}, 0},
+    {{"TRIPLE", "TRIPLE", "TRIPLE"}, E_P600, {4, 24, 1, 12, 27, 36, 67, 1}, {0, 14, 15, 5}, 0},
+    {{"BURDEN", "BURDEN", "BURDEN"}, E_P600, {1, 12, 1, 12, 71, 120, 0, 0}, {13, 13, 15, 15}, 0},
+    {{"HARM SWEEP", "HARM SWEEP", "HARM SWEEP"}, E_P600, {1, 12, 1, 12, 74, 109, 0, 34}, {0, 14, 15, 15}, 0},
+    {{"NEWTON EVIL", "NEWTON EVIL", "NEWTON EVIL"}, E_P600, {1, 36, 1, 36, 41, 48, 0, 30}, {15, 14, 15, 15}, 0},
+    {{"KICK TECH 1", "KICK TECH 1", "KICK TECH 1"}, E_P600, {2, 63, 2, 0, 127, 0, 0, 0}, {0, 14, 15, 6}, 0},
+    {{"BITE", "BITE", "BITE"}, E_P600, {1, 24, 1, 24, 127, 0, 0, 0}, {0, 14, 15, 15}, 0},
+    {{"LATE FALL", "LATE FALL", "LATE FALL"}, E_P600, {1, 24, 1, 24, 0, 57, 64, 34}, {3, 15, 15, 14}, 0},
+    {{"LIGHTER", "LIGHTER", "LIGHTER"}, E_P600, {4, 36, 4, 63, 37, 54, 46, 21}, {2, 14, 15, 14}, 0},
+    {{"DIRTY HOLE", "DIRTY HOLE", "DIRTY HOLE"}, E_P600, {1, 0, 4, 24, 77, 120, 64, 11}, {0, 14, 15, 5}, 0},
+    {{"FAILURE", "FAILURE", "FAILURE"}, E_P600, {1, 12, 1, 12, 0, 90, 64, 18}, {0, 15, 8, 12}, 0},
+    {{"FILTMOD", "FILTMOD", "FILTMOD"}, E_P600, {1, 36, 1, 36, 47, 50, 0, 0}, {0, 14, 15, 5}, 0},
+    {{"JP UNISON", "JP UNISON", "JP UNISON"}, E_P600, {1, 24, 1, 24, 30, 82, 60, 21}, {0, 14, 15, 5}, 0},
+    {{"ACID SEQ 1", "ACID SEQ 1", "ACID SEQ 1"}, E_P600, {1, 12, 1, 12, 19, 57, 0, 0}, {0, 14, 15, 5}, 0},
+    {{"PHASE 3", "PHASE 3", "PHASE 3"}, E_P600, {4, 24, 4, 24, 62, 120, 0, 33}, {0, 8, 1, 3}, 0},
+    {{"GLASS BELLS", "GLASS BELLS", "GLASS BELLS"}, E_P600, {2, 24, 4, 43, 115, 0, 13, 0}, {0, 15, 0, 15}, 0},
+    {{"GONG 3", "GONG 3", "GONG 3"}, E_P600, {1, 24, 4, 33, 99, 25, 25, 51}, {0, 15, 0, 15}, 0},
+    {{"SYNC SCREAM", "SYNC SCREAM", "SYNC SCREAM"}, E_P600, {1, 36, 1, 24, 117, 0, 0, 38}, {2, 12, 13, 11}, 0},
+    {{"WATER DROP", "WATER DROP", "WATER DROP"}, E_P600, {1, 24, 1, 24, 47, 117, 0, 89}, {0, 11, 0, 11}, 0},
+    {{"SYNTH TOM", "SYNTH TOM", "SYNTH TOM"}, E_P600, {2, 24, 1, 24, 28, 121, 0, 57}, {0, 12, 0, 11}, 0},
+    {{"METAL PLATE", "METAL PLATE", "METAL PLATE"}, E_P600, {4, 24, 4, 30, 96, 64, 51, 25}, {0, 13, 0, 13}, 0},
+    {{"LASER ZAP", "LASER ZAP", "LASER ZAP"}, E_P600, {1, 24, 1, 24, 113, 0, 0, 13}, {0, 10, 0, 9}, 0},
+    {{"SONAR PING", "SONAR PING", "SONAR PING"}, E_P600, {1, 24, 1, 24, 79, 122, 0, 19}, {0, 15, 0, 15}, 0},
+    {{"S&H BLEEPS", "S&H BLEEPS", "S&H BLEEPS"}, E_P600, {4, 24, 1, 36, 66, 102, 51, 0}, {0, 11, 13, 9}, 0},
+    {{"DRONE 5THS", "DRONE 5THS", "DRONE 5THS"}, E_P600, {1, 24, 1, 31, 119, 23, 64, 19}, {15, 15, 15, 15}, 0},
+    {{"SLOW SWEEP", "SLOW SWEEP", "SLOW SWEEP"}, E_P600, {4, 24, 4, 36, 43, 57, 64, 89}, {14, 15, 15, 15}, 0},
+    {{"TRILL LEAD", "TRILL LEAD", "TRILL LEAD"}, E_P600, {1, 24, 4, 36, 116, 0, 38, 0}, {2, 11, 13, 9}, 0},
+    {{"WOBBLE BASS", "WOBBLE BASS", "WOBBLE BASS"}, E_P600, {1, 12, 4, 12, 52, 76, 64, 0}, {0, 11, 15, 9}, 0},
+    {{"HARP PLUCK", "HARP PLUCK", "HARP PLUCK"}, E_P600, {2, 24, 1, 36, 124, 19, 44, 70}, {0, 14, 0, 13}, 0},
+    {{"ROBOT VOICE", "ROBOT VOICE", "ROBOT VOICE"}, E_P600, {1, 24, 2, 19, 69, 108, 13, 0}, {3, 11, 13, 9}, 0},
+    {{"SIREN", "SIREN", "SIREN"}, E_P600, {1, 24, 1, 24, 119, 0, 64, 0}, {3, 11, 15, 12}, 0},
+    {{"ARP PULSE", "ARP PULSE", "ARP PULSE"}, E_P600, {4, 24, 4, 36, 75, 51, 38, 57}, {0, 10, 0, 9}, 0},
+    {{"CLOCK TICK", "CLOCK TICK", "CLOCK TICK"}, E_P600, {1, 24, 1, 24, 103, 119, 0, 25}, {0, 6, 0, 5}, 0},
+    {{"BOWED META 2", "BOWED META 2", "BOWED META 2"}, E_P600, {2, 24, 4, 29, 93, 32, 25, 0}, {13, 15, 13, 15}, 0},
+    {{"CHIME PAD", "CHIME PAD", "CHIME PAD"}, E_P600, {2, 24, 2, 48, 107, 0, 51, 0}, {12, 15, 9, 15}, 0},
+    {{"UNI MONSTER", "UNI MONSTER", "UNI MONSTER"}, E_P600, {1, 12, 1, 12, 123, 8, 64, 32}, {0, 11, 15, 11}, 0},
+    {{"RAVE HOOVER", "RAVE HOOVER", "RAVE HOOVER"}, E_P600, {4, 24, 1, 12, 123, 0, 64, 0}, {0, 11, 15, 11}, 0},
+    {{"DIGI RAIN", "DIGI RAIN", "DIGI RAIN"}, E_P600, {2, 24, 4, 36, 119, 23, 38, 0}, {0, 9, 0, 11}, 0},
+    {{"GATED PAD", "GATED PAD", "GATED PAD"}, E_P600, {1, 24, 1, 36, 79, 25, 57, 0}, {9, 15, 15, 14}, 0},
+    {{"RING BASS", "RING BASS", "RING BASS"}, E_P600, {1, 12, 2, 19, 115, 14, 19, 38}, {0, 12, 11, 9}, 0},
 };
+/* (Gabare 0.14) each P600 program's panel past SOUND 1-2 (prj.p6: FILTER ENV ATT DEC SUS REL, PW A, PW B, B FINE,
+ * SYNC, PM ENV, PM B, PM DEST, KEYB) and its LFO (TARGET, RATE, DEPTH, WAVE), by its rank (kawa_edit.c sound_preset) */
+#define NP600 254u
+static const int8_t P600_X[NP600][16] = {
+    {0, 0, 0, 0, 51, 44, 0, 1, 0, 0, 0, 2, 0, 4, 6, 0},   /* 1 ORGAN I */
+    {72, 99, 50, 65, 114, 22, 11, 1, 0, 0, 0, 2, 1, 10, 13, 1},   /* 2 CL. BRASS */
+    {77, 110, 127, 84, 32, 78, 12, 0, 0, 0, 0, 1, 5, 10, 1, 1},   /* 3 STRINGS */
+    {77, 118, 50, 127, 96, 32, 12, 0, 0, 0, 2, 1, 5, 9, 2, 1},   /* 4 P.GLIDE I */
+    {0, 72, 50, 96, 12, 52, 51, 0, 0, 44, 2, 1, 0, 4, 6, 0},   /* 5 METALLIC I */
+    {0, 0, 101, 0, 40, 55, 6, 0, 67, 0, 1, 2, 3, 10, 1, 1},   /* 6 TRI OCT REL */
+    {0, 0, 0, 0, 58, 44, 0, 1, 0, 127, 2, 0, 3, 8, 2, 1},   /* 7 POWERSYNTH */
+    {0, 0, 127, 115, 32, 35, 0, 0, 127, 108, 2, 1, 1, 10, 13, 1},   /* 8 MINI-LEAD */
+    {77, 110, 127, 84, 43, 67, 0, 0, 0, 0, 0, 1, 5, 10, 8, 1},   /* 9 P.GLIDE II */
+    {0, 127, 0, 115, 0, 43, 0, 0, 0, 60, 2, 0, 0, 4, 6, 0},   /* 10 VIDEOGAMES */
+    {0, 104, 84, 0, 59, 60, 0, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 11 ORGAN II */
+    {65, 77, 93, 65, 11, 118, 8, 0, 0, 0, 0, 2, 1, 10, 13, 1},   /* 12 BRASS I */
+    {49, 72, 93, 89, 24, 90, 12, 0, 0, 0, 0, 2, 5, 10, 1, 1},   /* 13 MUTED STR */
+    {0, 104, 0, 72, 8, 7, 3, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 14 CLAV I */
+    {0, 89, 0, 99, 63, 64, 0, 1, 101, 0, 1, 2, 5, 10, 5, 1},   /* 15 PERC E.PNO */
+    {65, 91, 110, 65, 63, 64, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 16 FLUTE */
+    {0, 0, 0, 0, 7, 7, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 17 HARPSI I */
+    {49, 99, 0, 49, 68, 116, 0, 1, 118, 0, 1, 2, 1, 10, 13, 1},   /* 18 SYNC I */
+    {0, 84, 50, 49, 60, 66, 0, 0, 0, 0, 0, 2, 1, 10, 13, 1},   /* 19 CLUB ORGAN */
+    {0, 77, 33, 65, 64, 0, 0, 0, 0, 127, 3, 2, 5, 8, 15, 1},   /* 20 SLEEP ORGS */
+    {0, 0, 0, 0, 62, 60, 4, 0, 0, 0, 0, 2, 1, 10, 13, 1},   /* 21 ORG FLUTE */
+    {65, 93, 59, 84, 28, 104, 12, 0, 0, 0, 0, 1, 5, 8, 8, 1},   /* 22 BRASS II */
+    {0, 0, 127, 0, 24, 92, 10, 0, 0, 0, 0, 1, 5, 10, 6, 1},   /* 23 LIGHT STR */
+    {0, 99, 67, 72, 20, 26, 0, 1, 0, 127, 1, 1, 0, 4, 6, 0},   /* 24 CLAV II */
+    {0, 72, 0, 84, 127, 127, 23, 0, 0, 20, 1, 2, 1, 10, 13, 1},   /* 25 ICE CREAM */
+    {0, 104, 25, 77, 56, 52, 0, 1, 67, 127, 1, 2, 1, 10, 13, 1},   /* 26 MUTED */
+    {0, 96, 0, 77, 63, 72, 0, 1, 84, 0, 1, 2, 5, 8, 15, 1},   /* 27 SYNC II */
+    {0, 89, 67, 91, 56, 102, 20, 0, 0, 0, 0, 1, 5, 9, 4, 1},   /* 28 FULL BASS */
+    {72, 96, 16, 110, 4, 2, 11, 0, 0, 8, 3, 2, 0, 4, 6, 0},   /* 29 MOVIES */
+    {0, 0, 0, 0, 22, 11, 0, 0, 0, 127, 2, 0, 1, 8, 13, 1},   /* 30 LEECHES */
+    {0, 0, 0, 0, 51, 44, 4, 0, 0, 0, 0, 2, 5, 10, 1, 1},   /* 31 ORG CHORUS */
+    {49, 77, 101, 65, 112, 68, 0, 0, 0, 86, 2, 2, 1, 10, 13, 1},   /* 32 BACH TRPT */
+    {0, 0, 0, 0, 32, 78, 12, 0, 0, 0, 0, 1, 5, 10, 1, 1},   /* 33 LOW STR */
+    {49, 89, 42, 89, 79, 70, 0, 1, 0, 0, 0, 2, 1, 10, 13, 1},   /* 34 HARMONICA */
+    {0, 110, 0, 104, 67, 63, 7, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 35 WURLIE */
+    {0, 89, 0, 96, 76, 116, 0, 0, 0, 0, 0, 0, 1, 8, 13, 1},   /* 36 DINKITY */
+    {0, 115, 110, 115, 63, 64, 0, 0, 101, 0, 0, 0, 5, 9, 13, 1},   /* 37 BUDDY */
+    {0, 0, 0, 0, 99, 63, 0, 0, 0, 0, 0, 2, 5, 8, 5, 1},   /* 38 CUT BASS */
+    {0, 0, 67, 99, 72, 60, 12, 0, 0, 86, 2, 2, 0, 4, 6, 0},   /* 39 ECHO-REP */
+    {89, 115, 93, 127, 56, 63, 0, 1, 110, 127, 1, 1, 1, 10, 15, 2},   /* 40 SCREAMIN */
+    {0, 0, 0, 0, 56, 60, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 41 CHIFFY ORG */
+    {65, 77, 84, 65, 11, 118, 8, 0, 0, 0, 0, 2, 1, 10, 13, 1},   /* 42 BRASS III */
+    {65, 89, 16, 0, 96, 36, 16, 0, 0, 24, 2, 2, 5, 9, 6, 1},   /* 43 ARCO STR */
+    {0, 0, 0, 0, 70, 63, 0, 0, 0, 0, 0, 2, 1, 10, 13, 1},   /* 44 RUNAWAY */
+    {0, 49, 0, 65, 64, 80, 0, 0, 0, 92, 1, 2, 0, 4, 6, 0},   /* 45 HONKYTONK */
+    {65, 49, 127, 93, 59, 80, 0, 0, 8, 0, 1, 2, 1, 10, 13, 1},   /* 46 WHISTLE */
+    {77, 110, 127, 84, 6, 6, 7, 0, 0, 0, 0, 2, 1, 10, 13, 1},   /* 47 ANGELIC */
+    {0, 0, 25, 0, 96, 116, 0, 1, 101, 60, 3, 2, 1, 10, 13, 1},   /* 48 HARD LEAD */
+    {0, 89, 67, 99, 46, 76, 0, 1, 0, 0, 0, 1, 0, 4, 6, 0},   /* 49 HARP */
+    {96, 91, 50, 99, 63, 52, 0, 0, 0, 71, 2, 0, 0, 4, 6, 0},   /* 50 INDIGEST */
+    {0, 96, 127, 0, 8, 14, 0, 1, 0, 0, 0, 1, 0, 4, 6, 0},   /* 51 DIST ORGAN */
+    {84, 91, 59, 93, 110, 12, 0, 0, 0, 127, 2, 1, 1, 10, 13, 1},   /* 52 DIG BRASS */
+    {0, 0, 127, 0, 100, 30, 10, 0, 0, 0, 0, 1, 5, 10, 3, 1},   /* 53 HIGH STR */
+    {84, 96, 84, 127, 20, 91, 2, 0, 0, 51, 2, 2, 5, 9, 7, 1},   /* 54 PULSEMOD I */
+    {0, 49, 0, 91, 18, 7, 2, 0, 0, 0, 0, 2, 1, 10, 13, 2},   /* 55 HI PLUCKY */
+    {0, 127, 0, 127, 6, 96, 0, 0, 42, 127, 3, 1, 0, 4, 6, 0},   /* 56 DESC BELLS */
+    {0, 77, 0, 0, 22, 51, 0, 0, 0, 0, 0, 2, 1, 10, 13, 1},   /* 57 HARPSISYN */
+    {49, 65, 67, 77, 24, 92, 10, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 58 NASAL BASS */
+    {0, 77, 0, 84, 51, 60, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 59 XYLOPHONE */
+    {0, 127, 0, 115, 14, 110, 0, 0, 127, 127, 3, 0, 5, 10, 15, 1},   /* 60 OBNOXIOUS */
+    {0, 96, 127, 0, 4, 8, 0, 0, 0, 32, 3, 2, 0, 4, 6, 0},   /* 61 CATHEDRAL */
+    {72, 96, 101, 72, 67, 42, 8, 0, 110, 84, 0, 0, 1, 10, 13, 1},   /* 62 SLOW BRASS */
+    {65, 84, 42, 49, 24, 92, 20, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 63 ARCO BASS */
+    {84, 0, 0, 0, 0, 0, 0, 0, 0, 127, 2, 2, 5, 10, 1, 2},   /* 64 FROG CITY */
+    {77, 0, 25, 0, 104, 83, 4, 0, 101, 127, 1, 1, 0, 4, 6, 0},   /* 65 DOG'S BARK */
+    {65, 104, 50, 77, 26, 64, 0, 0, 16, 0, 1, 0, 1, 9, 15, 1},   /* 66 CAT'S MEOW */
+    {49, 93, 127, 115, 0, 96, 0, 1, 118, 84, 1, 1, 5, 10, 12, 1},   /* 67 SUST SYNC */
+    {0, 115, 0, 65, 108, 0, 3, 0, 0, 56, 3, 2, 5, 8, 15, 1},   /* 68 MODOR */
+    {0, 0, 0, 72, 110, 6, 0, 0, 8, 0, 1, 2, 1, 10, 13, 1},   /* 69 TACK SYNTH */
+    {72, 93, 33, 77, 63, 68, 0, 0, 0, 80, 3, 2, 1, 10, 13, 2},   /* 70 STEEL DRUM */
+    {0, 0, 0, 0, 56, 60, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 71 ORG PERC I */
+    {0, 84, 101, 91, 26, 16, 16, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 72 B.D.L.'S */
+    {72, 77, 127, 89, 15, 63, 0, 0, 8, 63, 3, 1, 1, 10, 13, 1},   /* 73 R.F.M. */
+    {49, 0, 127, 96, 60, 59, 15, 0, 76, 62, 0, 2, 0, 4, 6, 0},   /* 74 HARMONIUM */
+    {0, 104, 0, 96, 12, 52, 0, 0, 0, 70, 2, 1, 5, 9, 1, 1},   /* 75 METAL II */
+    {72, 0, 127, 93, 70, 71, 0, 0, 8, 0, 1, 2, 1, 10, 13, 1},   /* 76 PM P.GLIDE */
+    {0, 96, 0, 77, 63, 72, 0, 1, 110, 0, 1, 2, 1, 10, 13, 1},   /* 77 SYNC III */
+    {65, 110, 127, 115, 8, 112, 12, 0, 0, 0, 2, 2, 1, 10, 13, 1},   /* 78 FAT OCTAVE */
+    {0, 65, 33, 65, 8, 36, 2, 0, 50, 0, 0, 2, 0, 4, 6, 0},   /* 79 LO PLUCKY */
+    {127, 0, 0, 0, 95, 32, 7, 0, 67, 127, 3, 2, 1, 10, 13, 2},   /* 80 SPACE RACE */
+    {0, 0, 0, 0, 51, 44, 8, 1, 0, 0, 0, 2, 0, 4, 6, 0},   /* 81 ORG PERC 2 */
+    {0, 96, 67, 72, 20, 14, 34, 0, 0, 127, 0, 0, 0, 4, 6, 0},   /* 82 DETUNED */
+    {72, 93, 0, 72, 70, 63, 0, 1, 8, 0, 1, 2, 1, 10, 13, 1},   /* 83 VOCAL HARM */
+    {99, 115, 59, 115, 31, 22, 0, 1, 127, 0, 1, 1, 5, 10, 2, 2},   /* 84 SQ BUBBLES */
+    {0, 49, 50, 99, 12, 52, 51, 0, 0, 71, 2, 2, 5, 9, 15, 1},   /* 85 METAL III */
+    {0, 91, 127, 110, 60, 58, 0, 1, 118, 84, 1, 2, 1, 9, 13, 1},   /* 86 JOSEF */
+    {84, 104, 84, 127, 12, 7, 0, 0, 0, 71, 2, 2, 5, 10, 11, 1},   /* 87 PW MOD II */
+    {0, 104, 25, 118, 59, 63, 19, 0, 0, 0, 0, 2, 1, 10, 13, 1},   /* 88 LUCKY MAN */
+    {0, 0, 25, 0, 47, 78, 0, 1, 118, 88, 3, 2, 1, 10, 13, 1},   /* 89 SUPERPERC */
+    {0, 115, 0, 115, 71, 110, 0, 0, 127, 127, 3, 0, 5, 9, 15, 1},   /* 90 NOISESCRM */
+    {0, 0, 0, 0, 51, 44, 8, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 91 FULL ORGAN */
+    {49, 72, 67, 49, 59, 48, 0, 0, 0, 106, 2, 1, 1, 10, 13, 1},   /* 92 FILT FUNK */
+    {0, 65, 0, 65, 12, 106, 0, 1, 50, 88, 2, 2, 1, 10, 13, 2},   /* 93 BANJO */
+    {0, 104, 0, 96, 8, 8, 12, 0, 0, 0, 2, 2, 3, 10, 2, 1},   /* 94 CLAV III */
+    {0, 72, 0, 49, 0, 0, 0, 0, 16, 0, 1, 1, 5, 10, 5, 1},   /* 95 PW MOD III */
+    {72, 127, 127, 91, 8, 63, 0, 0, 16, 0, 1, 1, 1, 10, 13, 1},   /* 96 DRUNKEN */
+    {0, 0, 0, 0, 39, 0, 0, 0, 76, 62, 2, 2, 1, 10, 13, 1},   /* 97 TEARS */
+    {49, 77, 127, 96, 6, 8, 3, 0, 42, 0, 1, 2, 1, 10, 13, 1},   /* 98 FIFTHS LEAD */
+    {0, 104, 0, 72, 10, 26, 0, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 99 OOPS! */
+    {0, 0, 0, 0, 68, 72, 0, 0, 0, 72, 2, 0, 0, 4, 6, 0},   /* 100 ALIEN */
+    {0, 52, 0, 0, 108, 102, 10, 0, 0, 0, 0, 0, 5, 8, 1, 1},   /* 101 GLIGLI CLAV */
+    {0, 105, 16, 109, 31, 117, 95, 0, 0, 44, 2, 2, 5, 8, 1, 3},   /* 102 CHORUS EP */
+    {0, 104, 0, 107, 98, 80, 13, 0, 0, 26, 1, 0, 0, 4, 6, 0},   /* 103 PIANO 2 */
+    {47, 116, 32, 106, 54, 90, 68, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 104 TAP ME TWIC */
+    {0, 48, 28, 127, 116, 111, 96, 0, 0, 33, 2, 2, 5, 10, 1, 3},   /* 105 PWM PIANO */
+    {33, 95, 0, 109, 122, 127, 126, 0, 0, 76, 2, 2, 0, 4, 6, 0},   /* 106 VOCAL PIANO */
+    {0, 113, 36, 117, 112, 44, 50, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 107 EP */
+    {0, 88, 44, 121, 96, 68, 54, 0, 0, 0, 0, 1, 1, 9, 13, 1},   /* 108 PIANORGANIS */
+    {0, 104, 17, 94, 46, 34, 33, 0, 0, 20, 1, 1, 1, 9, 13, 1},   /* 109 PLAIN PIANO */
+    {0, 122, 0, 106, 100, 44, 64, 1, 0, 113, 1, 1, 0, 4, 6, 0},   /* 110 PIANET */
+    {80, 108, 69, 116, 46, 79, 79, 0, 0, 0, 0, 1, 5, 8, 7, 1},   /* 111 POLY GLIDE */
+    {98, 127, 0, 125, 60, 58, 110, 0, 0, 0, 0, 1, 5, 9, 9, 1},   /* 112 SOFT POLY */
+    {101, 127, 0, 127, 12, 108, 5, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 113 KOMETENMELO */
+    {0, 0, 0, 0, 127, 127, 83, 0, 0, 0, 0, 2, 5, 8, 8, 1},   /* 114 5TH SWEEP */
+    {93, 110, 67, 106, 107, 104, 74, 0, 0, 23, 2, 1, 5, 8, 9, 1},   /* 115 SLOW ATMO B */
+    {101, 126, 51, 118, 47, 75, 36, 0, 0, 28, 1, 0, 1, 9, 13, 1},   /* 116 FOREVER 80S */
+    {59, 127, 0, 127, 64, 64, 13, 0, 0, 0, 0, 0, 1, 10, 13, 1},   /* 117 FLY BY */
+    {99, 127, 59, 105, 55, 45, 66, 0, 0, 38, 1, 1, 5, 9, 5, 1},   /* 118 FALLING ASL */
+    {0, 127, 0, 92, 62, 51, 17, 0, 0, 0, 0, 2, 1, 10, 13, 1},   /* 119 NIGHT DRIVE */
+    {102, 127, 44, 127, 52, 77, 31, 0, 0, 22, 2, 1, 5, 8, 12, 1},   /* 120 BLADE RUNNE */
+    {51, 109, 27, 30, 60, 60, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 121 CENTER STAG */
+    {35, 104, 54, 127, 56, 83, 20, 1, 80, 76, 1, 0, 1, 9, 15, 1},   /* 122 COMMON SYNC */
+    {31, 110, 0, 105, 23, 31, 117, 0, 1, 33, 3, 2, 1, 8, 13, 1},   /* 123 DCO */
+    {0, 93, 48, 0, 38, 38, 109, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 124 I TOLD YOU */
+    {61, 108, 63, 122, 49, 68, 61, 1, 127, 0, 1, 2, 1, 10, 13, 1},   /* 125 FUZZ GUITAR */
+    {0, 114, 43, 95, 110, 60, 29, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 126 CUT */
+    {102, 82, 44, 100, 58, 63, 15, 0, 0, 0, 0, 0, 1, 10, 13, 1},   /* 127 PW PAD */
+    {31, 110, 0, 105, 38, 31, 25, 0, 64, 23, 3, 2, 5, 8, 1, 1},   /* 128 MOOGYS */
+    {0, 114, 16, 113, 62, 61, 3, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 129 FUSION */
+    {67, 101, 67, 110, 51, 64, 0, 0, 0, 0, 0, 2, 1, 10, 13, 1},   /* 130 MELODY */
+    {68, 120, 32, 115, 98, 28, 63, 0, 0, 0, 0, 1, 1, 8, 13, 1},   /* 131 BREAD & BUT */
+    {59, 127, 11, 99, 54, 50, 72, 0, 0, 41, 1, 0, 1, 10, 13, 1},   /* 132 BREAD & MAR */
+    {54, 116, 8, 89, 36, 75, 4, 0, 0, 18, 2, 2, 1, 9, 13, 1},   /* 133 TROMBONE SE */
+    {29, 82, 20, 126, 104, 101, 40, 0, 13, 0, 1, 2, 5, 8, 4, 3},   /* 134 ATTACK BRAS */
+    {94, 121, 69, 124, 44, 80, 114, 1, 0, 15, 3, 0, 1, 8, 13, 1},   /* 135 BRIGHT BRAS */
+    {72, 120, 20, 109, 102, 127, 99, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 136 MILD BRASS */
+    {112, 127, 12, 127, 62, 60, 126, 0, 0, 127, 2, 0, 1, 9, 13, 1},   /* 137 ELEGIAC BRA */
+    {59, 78, 61, 91, 90, 12, 61, 1, 0, 87, 3, 1, 5, 10, 9, 1},   /* 138 ORCH. 1 */
+    {73, 116, 57, 101, 68, 70, 18, 0, 0, 35, 2, 1, 5, 9, 5, 1},   /* 139 ORCH. 2 */
+    {60, 93, 70, 91, 90, 91, 61, 1, 0, 25, 3, 1, 1, 10, 13, 1},   /* 140 ORCH. 3 */
+    {0, 97, 43, 87, 110, 60, 34, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 141 ATTACK BASS */
+    {0, 117, 0, 106, 85, 86, 35, 1, 127, 48, 1, 1, 1, 9, 15, 1},   /* 142 BASSICALLY */
+    {22, 107, 38, 108, 77, 86, 20, 0, 24, 87, 1, 0, 1, 9, 13, 1},   /* 143 DOUBLE BASS */
+    {0, 88, 43, 87, 110, 60, 29, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 144 FUNKEY */
+    {0, 101, 0, 86, 64, 64, 65, 0, 0, 0, 0, 0, 5, 8, 15, 1},   /* 145 YAZ BASS */
+    {28, 64, 57, 78, 0, 62, 6, 0, 0, 21, 3, 2, 1, 9, 13, 3},   /* 146 INCREASE BA */
+    {0, 91, 59, 64, 76, 106, 27, 1, 0, 34, 1, 2, 5, 8, 1, 2},   /* 147 SLAP BASS */
+    {0, 89, 63, 91, 56, 102, 19, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 148 UNISON FULL */
+    {0, 113, 0, 39, 36, 58, 114, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 149 DEEP SQUARE */
+    {0, 104, 25, 95, 36, 75, 118, 0, 0, 18, 1, 1, 0, 4, 6, 0},   /* 150 PERFORMANCE */
+    {0, 111, 7, 97, 74, 68, 76, 1, 0, 123, 2, 1, 1, 9, 13, 1},   /* 151 SPACE OBOE */
+    {0, 39, 57, 119, 83, 19, 125, 1, 0, 28, 1, 1, 1, 10, 15, 1},   /* 152 WIND ORGAN */
+    {49, 127, 63, 103, 44, 68, 66, 1, 0, 59, 1, 0, 1, 9, 13, 1},   /* 153 TOTALLY TRU */
+    {0, 119, 22, 94, 100, 83, 19, 0, 0, 32, 1, 1, 1, 9, 13, 1},   /* 154 MY SPINETT */
+    {0, 78, 21, 121, 96, 68, 10, 0, 0, 19, 1, 1, 0, 4, 6, 0},   /* 156 WOOD BLOCK */
+    {0, 84, 47, 49, 60, 66, 0, 0, 0, 0, 0, 2, 1, 8, 13, 1},   /* 157 CLUBORGAN 2 */
+    {0, 0, 0, 0, 56, 60, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 158 CHIFFYORG 2 */
+    {49, 89, 39, 89, 79, 70, 0, 1, 0, 0, 0, 2, 1, 8, 13, 1},   /* 159 HARMONICA 2 */
+    {50, 0, 0, 107, 64, 0, 120, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 160 RESO FLUTE */
+    {0, 127, 0, 127, 88, 40, 93, 0, 0, 24, 3, 2, 5, 8, 10, 1},   /* 161 CAVE */
+    {0, 0, 0, 32, 127, 127, 105, 1, 0, 0, 0, 2, 5, 10, 9, 2},   /* 162 PULSAR */
+    {90, 121, 0, 114, 64, 24, 16, 0, 0, 0, 0, 1, 1, 9, 15, 1},   /* 163 VOX HUMANA */
+    {35, 122, 60, 127, 6, 78, 4, 1, 0, 43, 3, 2, 1, 10, 15, 4},   /* 164 MOSKITO */
+    {0, 0, 0, 0, 64, 64, 65, 0, 0, 127, 2, 1, 3, 9, 1, 1},   /* 165 VOICE */
+    {50, 127, 11, 126, 64, 0, 99, 0, 0, 127, 2, 2, 1, 9, 13, 2},   /* 166 AW LASER HA */
+    {0, 127, 101, 104, 88, 94, 113, 0, 0, 37, 3, 1, 3, 8, 1, 1},   /* 167 BEYOND JUPI */
+    {0, 0, 126, 127, 87, 88, 72, 0, 0, 127, 2, 2, 5, 8, 11, 1},   /* 168 COMET STOPO */
+    {0, 0, 50, 63, 64, 10, 111, 0, 127, 0, 1, 0, 1, 10, 15, 2},   /* 169 BUBBLE BOBB */
+    {0, 104, 0, 118, 96, 109, 81, 0, 40, 52, 1, 1, 1, 10, 15, 4},   /* 170 SIMMONS TOM */
+    {0, 95, 77, 121, 108, 112, 104, 0, 0, 24, 1, 1, 1, 8, 13, 1},   /* 171 FIFTHS */
+    {61, 98, 65, 108, 33, 63, 5, 0, 0, 36, 3, 0, 5, 8, 11, 1},   /* 172 WAKE UP! */
+    {0, 120, 30, 127, 96, 50, 125, 0, 0, 0, 1, 0, 1, 9, 15, 2},   /* 173 ONE TWO THR */
+    {0, 114, 45, 127, 50, 86, 12, 1, 0, 42, 1, 1, 1, 9, 15, 2},   /* 174 PULSIFY */
+    {64, 113, 11, 127, 60, 60, 39, 0, 0, 11, 1, 2, 1, 9, 13, 1},   /* 175 PHASE */
+    {0, 112, 71, 127, 112, 79, 36, 1, 0, 0, 0, 2, 1, 10, 15, 4},   /* 176 NOISY STUFF */
+    {0, 122, 82, 127, 84, 10, 37, 0, 0, 0, 1, 0, 0, 4, 6, 0},   /* 177 HARMONIC RE */
+    {0, 96, 0, 93, 14, 76, 13, 0, 0, 46, 2, 0, 3, 9, 1, 4},   /* 178 NOISY STAB */
+    {0, 101, 0, 85, 61, 60, 60, 0, 0, 24, 1, 0, 0, 4, 6, 0},   /* 179 SOFT STAB */
+    {0, 110, 0, 110, 35, 17, 24, 0, 0, 54, 3, 1, 0, 4, 6, 0},   /* 180 CRISPY */
+    {0, 127, 9, 127, 64, 114, 89, 0, 0, 48, 1, 1, 0, 4, 6, 0},   /* 181 CRYSTAL */
+    {0, 48, 106, 127, 74, 86, 110, 0, 0, 50, 2, 2, 5, 8, 1, 1},   /* 182 SNOW BELL */
+    {31, 110, 0, 105, 38, 31, 25, 0, 64, 23, 3, 2, 1, 9, 13, 1},   /* 183 GLOCKENSPIE */
+    {56, 127, 6, 119, 56, 73, 55, 0, 0, 22, 1, 0, 5, 8, 3, 1},   /* 184 DEW */
+    {0, 127, 17, 119, 44, 77, 11, 0, 0, 127, 1, 1, 0, 4, 6, 0},   /* 185 GONG */
+    {0, 116, 54, 125, 96, 74, 49, 0, 0, 22, 3, 1, 1, 10, 13, 1},   /* 186 CHIME */
+    {31, 113, 0, 110, 38, 31, 96, 0, 127, 100, 1, 2, 1, 9, 13, 1},   /* 187 TINKERBELL */
+    {0, 110, 6, 112, 100, 31, 63, 0, 127, 39, 1, 2, 1, 9, 13, 1},   /* 188 HIGH BELLS */
+    {0, 0, 0, 107, 88, 80, 4, 0, 0, 38, 3, 2, 1, 9, 13, 1},   /* 189 FLUTE BELLS */
+    {0, 115, 16, 113, 32, 74, 86, 1, 120, 40, 1, 2, 1, 8, 15, 1},   /* 190 STEEL BARS */
+    {48, 127, 0, 124, 77, 67, 92, 0, 0, 127, 1, 0, 1, 9, 13, 1},   /* 191 COLD WIND */
+    {0, 0, 63, 127, 80, 97, 50, 0, 0, 0, 0, 2, 1, 9, 15, 1},   /* 192 PSYCHO CHOI */
+    {64, 112, 8, 107, 45, 25, 86, 0, 0, 0, 0, 1, 5, 10, 3, 1},   /* 193 STRINGS I */
+    {0, 0, 0, 87, 108, 104, 105, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 194 FOGGY STRIN */
+    {41, 23, 110, 86, 16, 15, 117, 0, 0, 35, 2, 1, 5, 9, 13, 1},   /* 195 RETRO PAD */
+    {78, 96, 79, 127, 20, 91, 0, 0, 0, 51, 2, 2, 3, 9, 1, 0},   /* 196 PULSEMODI 2 */
+    {107, 115, 57, 124, 88, 55, 20, 1, 0, 92, 1, 2, 1, 9, 13, 1},   /* 197 WOBBLY CHUR */
+    {24, 0, 121, 65, 22, 0, 33, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 198 ROOM STRING */
+    {68, 120, 100, 115, 98, 28, 73, 0, 0, 19, 1, 0, 3, 9, 10, 4},   /* 199 SH PAD */
+    {0, 107, 0, 120, 61, 60, 60, 0, 0, 24, 1, 0, 0, 4, 6, 0},   /* 200 SHIMMER */
+    {0, 99, 0, 76, 38, 38, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 201 BASS TWO */
+    {0, 76, 0, 76, 55, 55, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 202 SAW LOFI */
+    {21, 87, 6, 76, 49, 49, 0, 1, 0, 0, 0, 1, 0, 4, 6, 0},   /* 203 SQUARED */
+    {0, 78, 0, 76, 14, 14, 0, 1, 0, 0, 0, 0, 0, 4, 6, 0},   /* 204 SUB 4 */
+    {0, 61, 0, 76, 59, 59, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 205 TACKY 2 */
+    {0, 75, 0, 76, 63, 41, 37, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 206 INHARM STAB */
+    {56, 38, 0, 76, 64, 64, 0, 1, 0, 0, 0, 1, 0, 4, 6, 0},   /* 207 MAJMIN STAB */
+    {80, 117, 0, 76, 64, 64, 0, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 208 DAMAGE */
+    {0, 32, 0, 76, 64, 64, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 209 EVIL SEQ */
+    {0, 64, 0, 101, 120, 120, 12, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 210 SOFTSUIT */
+    {0, 76, 0, 76, 50, 50, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 211 BANTER */
+    {0, 76, 0, 76, 42, 64, 14, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 212 BITTEN */
+    {0, 99, 0, 76, 59, 59, 0, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 213 CRAY */
+    {0, 76, 0, 76, 64, 47, 7, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 214 HARSH */
+    {0, 76, 0, 76, 57, 57, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 215 SMOOTHNESS */
+    {0, 79, 0, 76, 63, 63, 0, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 216 SQUARE */
+    {63, 103, 0, 82, 61, 64, 0, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 217 TRIPLE */
+    {87, 76, 0, 76, 64, 64, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 218 BURDEN */
+    {0, 118, 0, 114, 64, 64, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 219 HARM SWEEP */
+    {109, 125, 0, 122, 72, 72, 0, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 220 NEWTON EVIL */
+    {0, 76, 0, 57, 14, 14, 0, 1, 0, 0, 0, 0, 0, 4, 6, 0},   /* 221 KICK TECH 1 */
+    {0, 76, 0, 76, 64, 64, 0, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 222 BITE */
+    {0, 115, 0, 111, 64, 64, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 223 LATE FALL */
+    {0, 95, 0, 127, 46, 35, 0, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 224 LIGHTER */
+    {98, 108, 0, 76, 56, 64, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 225 DIRTY HOLE */
+    {0, 117, 0, 89, 64, 64, 19, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 226 FAILURE */
+    {0, 76, 0, 76, 64, 64, 0, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 227 FILTMOD */
+    {0, 55, 0, 76, 64, 64, 0, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 228 JP UNISON */
+    {0, 76, 0, 76, 64, 64, 0, 0, 0, 0, 0, 0, 0, 4, 6, 0},   /* 229 ACID SEQ 1 */
+    {0, 43, 0, 76, 48, 48, 0, 0, 0, 0, 0, 1, 0, 4, 6, 0},   /* 230 PHASE 3 */
+    {0, 79, 0, 79, 64, 64, 40, 0, 0, 70, 1, 2, 0, 4, 6, 0},   /* 231 GLASS BELLS */
+    {0, 114, 0, 114, 64, 64, 30, 0, 38, 110, 1, 2, 0, 4, 6, 0},   /* 232 GONG 2 */
+    {22, 94, 25, 83, 64, 64, 0, 1, 102, 0, 1, 2, 0, 4, 6, 0},   /* 233 SYNC SCREAM */
+    {0, 66, 0, 66, 64, 64, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 234 WATER DROP */
+    {0, 76, 0, 76, 64, 64, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 235 SYNTH TOM */
+    {0, 79, 0, 79, 38, 89, 30, 0, 0, 76, 3, 2, 0, 4, 6, 0},   /* 236 METAL PLATE */
+    {0, 73, 0, 73, 64, 64, 0, 0, 127, 0, 1, 2, 0, 4, 6, 0},   /* 237 LASER ZAP */
+    {0, 56, 0, 56, 64, 64, 0, 0, 0, 0, 0, 2, 1, 8, 15, 0},   /* 238 SONAR PING */
+    {0, 79, 0, 79, 64, 64, 0, 0, 0, 0, 0, 2, 3, 10, 15, 4},   /* 239 S&H BLEEPS */
+    {117, 117, 76, 117, 64, 64, 10, 0, 0, 0, 0, 2, 5, 8, 7, 1},   /* 240 DRONE 5THS */
+    {114, 120, 38, 117, 32, 51, 0, 0, 0, 0, 0, 2, 5, 8, 10, 1},   /* 241 SLOW SWEEP */
+    {0, 79, 0, 79, 64, 64, 0, 0, 0, 0, 0, 2, 1, 10, 15, 2},   /* 242 TRILL LEAD */
+    {0, 79, 0, 79, 64, 64, 0, 0, 0, 0, 0, 2, 3, 9, 12, 1},   /* 243 WOBBLE BASS */
+    {0, 81, 0, 83, 64, 64, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 244 HARP PLUCK */
+    {0, 79, 0, 79, 64, 64, 20, 0, 0, 70, 2, 2, 0, 4, 6, 0},   /* 245 ROBOT VOICE */
+    {0, 79, 0, 79, 64, 64, 15, 0, 0, 0, 0, 2, 1, 8, 15, 1},   /* 246 SIREN */
+    {0, 69, 0, 69, 23, 38, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 247 ARP PULSE */
+    {0, 47, 0, 47, 64, 64, 0, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 248 CLOCK TICK */
+    {0, 79, 0, 79, 64, 64, 45, 0, 0, 57, 1, 2, 1, 10, 15, 0},   /* 249 BOWED METAL */
+    {0, 79, 0, 79, 64, 64, 25, 0, 0, 44, 1, 2, 0, 4, 6, 0},   /* 250 CHIME PAD */
+    {0, 86, 38, 79, 64, 64, 15, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 251 UNI MONSTER */
+    {0, 88, 0, 88, 15, 64, 0, 0, 32, 0, 1, 2, 5, 10, 12, 1},   /* 252 RAVE HOOVER */
+    {0, 79, 0, 79, 64, 64, 0, 0, 0, 0, 0, 2, 1, 10, 15, 4},   /* 253 DIGI RAIN */
+    {0, 79, 0, 79, 64, 64, 8, 0, 0, 0, 0, 2, 0, 4, 6, 0},   /* 254 GATED PAD */
+    {0, 79, 13, 73, 64, 64, 10, 0, 0, 51, 1, 2, 0, 4, 6, 0},   /* 255 RING BASS */
+};
+typedef char p600_x_all[sizeof P600_X / sizeof P600_X[0] == NP600 ? 1 : -1];
 #define KIT_DEMO 6                              /* the demo's kit (its first knob): SNES */
 #define NPRESET ((uint16_t)(sizeof(PRESETS) / sizeof(PRESETS[0])))   /* ((Gabare 0.12) past 255: a song keeps a rank (kawa_edit.c) */
 /* each track's sound on a new project (an index in PRESETS) */

@@ -58,7 +58,8 @@ static int fm_free(uint32_t t)                  /* track t may play FM: no other
  * FM-1: three PHYS tracks take ~68 % of the audio time; six would not fit), the others anywhere; ((0.13) ACID and JUNO
  * cost a PHYS voice's (on the host: 2.0 and 2.4 x ANALOG's, PHYS 2.4): the three together on PHYS_MAX tracks) */
 #define PHYS_MAX 4u
-#define E_HEAVY(e) ((e) == E_PHYS || (e) == E_ACID || (e) == E_JUNO)
+#define E_HEAVY(e) ((e) == E_PHYS || (e) == E_ACID || (e) == E_JUNO || (e) == E_P600)   /* ((0.14) P600: 2.3 x */
+                                                /* ANALOG's on the host, 3.1 at most) */
 static int eng_free(uint32_t t, uint32_t e)
 {
     uint32_t k, n = 0;
@@ -75,7 +76,7 @@ static int eng_free(uint32_t t, uint32_t e)
 static const char *eng_refusal(uint32_t e)      /* what the screen says when it refuses */
 {
     return e == E_FM ? TR("FM: UNE SEULE PISTE", "FM: ONE TRACK ONLY", "FM: UNA SOLA PISTA")
-                     : TR("PHYS ACID JUNO: 4 MAX", "PHYS ACID JUNO: 4 MAX", "PHYS ACID JUNO: 4 MAX");
+                     : TR("MOTEURS LOURDS: 4 MAX", "HEAVY ENGINES: 4 MAX", "MOTOR PESADO: 4 MAX");   /* ((0.14) PHYS ACID JUNO P600 */
 }
 
 static void sound_mix_default(uint32_t t)
@@ -144,6 +145,12 @@ static void sound_preset(uint32_t t, uint32_t k)   /* a factory sound: SOUND and
         prj.snd[t].p[P_MENVA] = (int8_t)clampi(pr->fenv / 4, -15, 15);
     if (pr->engine == E_FM)
         fm_patch_load(t);
+    if (pr->engine == E_P600) {                 /* ((0.14) P600: its panel, and its LFO (the Prophet's, on KAWA's) */
+        const int8_t *x = P600_X[prj.snd[t].preset % NP600];
+        memcpy(prj.p6[t], x, P6_N);
+        for (i = 0; i < 4u; i++)
+            prj.snd[t].p[P_LFOD + i] = x[P6_N + i];
+    }
     sound_build(t);
 }
 static int sound_is_preset(uint32_t t)          /* the sound is still its preset (no '*') */
@@ -158,6 +165,8 @@ static int sound_is_preset(uint32_t t)          /* the sound is still its preset
     for (i = 0; i < 4u; i++)
         if (prj.snd[t].p[P_ATT + i] != pr->env[i])
             return 0;
+    if (pr->engine == E_P600 && memcmp(prj.p6[t], P600_X[prj.snd[t].preset % NP600], P6_N))
+        return 0;                               /* ((0.14) P600: its panel too) */
     if (pr->engine == E_FM) {                   /* FM: its operators too (OPERATOR, OP ENV) */
         uint8_t ref[156];
         if (!fm_patch_get(prj.snd[t].p[P_FMPAT], ref))
@@ -179,17 +188,19 @@ static uint32_t preset_first(uint32_t e)        /* the first factory sound of an
 
 /* (Gabare 0.9) a song's sound's factory sound, found again by its engine and its SOUND knobs (and its envelope, when two
  * share the knobs): the list changed in 0.9 (BRUIT and SAMPLE out, NOISE and FM4 in), a song keeps an index into it */
-static uint32_t preset_match(const sound_t *s)
+static uint32_t preset_match(const sound_t *s, const int8_t *p6)   /* (p6: the track's P600 panel) */
 {
-    uint32_t k, i, knobs = NPRESET;
+    uint32_t k, i, knobs = NPRESET, r = 0;
     for (k = 0; k < NPRESET; k++) {
         const preset_t *pr = &PRESETS[k];
         if (pr->engine != s->engine) continue;
+        r++;                                    /* (its rank + 1: P600's panel, P600_X) */
         for (i = 0; i < 8u && (s->p[P_S0 + i] == pr->s[i] || !PDESC[pr->engine][P_S0 + i].name[0]); i++) {}
         if (i < 8u) continue;
         if (knobs == NPRESET) knobs = k;
         for (i = 0; i < 4u && s->p[P_ATT + i] == pr->env[i]; i++) {}
-        if (i == 4u) return k;
+        if (i == 4u && (pr->engine != E_P600 || !memcmp(p6, P600_X[(r - 1u) % NP600], P6_N)))
+            return k;                           /* ((0.14) P600: its panel too, two programs share their SOUND 1-2 */
     }
     if (knobs < NPRESET) return knobs;
     return preset_at(s->engine, s->preset);     /* ((Gabare 0.12) none: the one its byte says, as a rank) */
@@ -383,6 +394,12 @@ static void brushes_reset(void)
     for (t = 0; t < NTRK; t++)
         brush_note[t] = lane_base(t);
 }
+static void p6_defaults(void)                   /* ((Gabare 0.14) every track's P600 panel empty (Guru-600's P6_EMPTY_EXT) */
+{
+    uint32_t t;
+    for (t = 0; t < NTRK; t++)
+        memcpy(prj.p6[t], P6_INIT, P6_N);
+}
 static void prj_new(void)
 {
     uint32_t i;
@@ -405,6 +422,7 @@ static void prj_new(void)
         pat_clear(&prj.pat[i]);
     scn_new(0);
     prj_v5_defaults();
+    p6_defaults();
     for (i = 0; i < NTRK; i++) {
         sound_mix_default(i);
         sound_preset(i, preset_named(TRK_ENGINE0[i], TRK_S0[i]));
@@ -572,6 +590,7 @@ typedef struct {
     table_t tbl;
     sedit_t sed;
     uint8_t fmp[156];
+    int8_t p6[12];                              /* ((0.14) P600's panel) */
 } snap_t;
 typedef union { pat_t p; snap_t s; } hslot_t;
 typedef char snap_fits_a_slot[sizeof(snap_t) <= sizeof(pat_t) ? 1 : -1];
@@ -613,6 +632,7 @@ static void hist_push_snd(hist_t *h, uint32_t t)
     s->tbl = prj.tbl[t];
     s->sed = prj.sed[t];
     memcpy(s->fmp, prj.fmp, sizeof s->fmp);
+    memcpy(s->p6, prj.p6[t], sizeof s->p6);
     h->idx[h->top] = (uint8_t)(H_SND | t);
     h->sop[h->top] = 0;
     h->top = (uint8_t)((h->top + 1u) % NUNDO);
@@ -645,6 +665,7 @@ static int hist_pop(hist_t *h, hist_t *other)
         prj.sed[t] = s->sed;
         if (s->snd.engine == E_FM)
             memcpy(prj.fmp, s->fmp, sizeof prj.fmp);
+        memcpy(prj.p6[t], s->p6, sizeof prj.p6[t]);
         sound_build(t);
         undo_pat_last = 0xFFu;
         touched();
@@ -1185,6 +1206,7 @@ static uint32_t prj_body(uint32_t ver)          /* the bytes the CRC covers (the
     uint32_t pat_at = (uint32_t)((uint8_t *)&prj.pat - (uint8_t *)&prj);
     return ver == 4u ? pat_at + NPAT * V4_PAT
          : ver == 5u ? (uint32_t)((uint8_t *)prj.scn_src - (uint8_t *)&prj)   /* ((Gabare 0.11) 5: no scenes) */
+         : ver == 6u ? (uint32_t)((uint8_t *)prj.p6 - (uint8_t *)&prj)        /* ((Gabare 0.14) 6: no P600 panel) */
                      : (uint32_t)((uint8_t *)&prj.crc - (uint8_t *)&prj);
 }
 static uint32_t slot_at(uint32_t k) { return STORE_LO + k * SLOT_SIZE; }
@@ -1328,12 +1350,14 @@ static void prj_sanitize(void)                  /* a loaded project: nothing out
             if (pr->engine == E_NOISE) for (i = 0; i < 4u; i++) s->p[P_ATT + i] = env[i];   /* (the BRUIT's envelope) */
             else for (i = 0; i < 4u; i++) s->p[P_ATT + i] = pr->env[i];
         }
-        s->preset = (uint8_t)preset_rank(preset_match(s));   /* ((0.9) the factory sounds moved: found again by what they set; (0.12) a rank) */
+        s->preset = (uint8_t)preset_rank(preset_match(s, prj.p6[t]));   /* ((0.9) the factory sounds moved: found again by what they set; (0.12) a rank) */
         if (s->sat > 15u) s->sat = 0;           /* (0.5: the SAT send, in what 0.4 kept as padding) */
         for (i = 0; i < NPARAM; i++) {
             const pdesc_t *d = &PDESC[s->engine][i];
             if (d->name[0]) s->p[i] = (int8_t)clampi(s->p[i], d->lo, d->hi);
         }
+        for (i = 0; i < P6_N; i++)              /* ((0.14) the P600 panel) */
+            prj.p6[t][i] = (int8_t)clampi(prj.p6[t][i], P6D[i].lo, P6D[i].hi);
         sound_build(t);
     }
     for (k = 0; k < NPAT; k++) {
@@ -1390,6 +1414,10 @@ static int prj_load(uint32_t k)
         prj_from_v4();                          /* a project of KAWA 0.2: it plays as it did */
     if (ver < 6) {                              /* ((Gabare 0.11) before the scenes: no column shared, its mutes in each */
         scn_new(prj.mute);
+        prj.version = PRJ_VERSION;
+    }
+    if (ver < 7) {                              /* ((Gabare 0.14) before P600: an empty panel on each track (the CRC read */
+        p6_defaults();                          /* past the body landed there) */
         prj.version = PRJ_VERSION;
     }
     prj_sanitize();

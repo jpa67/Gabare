@@ -11,7 +11,7 @@ Omnipotard (the tracker, its six tracks, its effects, its tools, its installer) 
 firmwares of the Felucca family, an arpeggiator on the keys, and DX7 banks on the FM track. Everything KAWA's manual
 says holds for Gabare. This first part says what Gabare adds; the rest is KAWA's text.
 
-> **Status: 0.13, beta.** 0.1 to 0.8 were tried on a real FM-1 (ANALOG measured against the simulator, PHYS's load
+> **Status: 0.14, beta.** 0.1 to 0.8 were tried on a real FM-1 (ANALOG measured against the simulator, PHYS's load
 > measured). STRING, ADD, the arpeggiator and DX7 banks (0.3) pass KAWA's tests and the simulator, not yet all of them
 > on the FM-1. 0.4 reads the DX7 bank back over USB (SysEx command 19, see `kawa_sysex.c`), 0.5 adds the FM-1's 128
 > original voices to the FM track, 0.6 the ACC cell effect (chords on a track; its load on the FM-1 is still to be
@@ -23,7 +23,8 @@ says holds for Gabare. This first part says what Gabare adds; the rest is KAWA's
 > shows the **update on screen** (the step, a bar, "DO NOT UNPLUG") instead of a black screen, has **7 save slots**,
 > adds **55 factory sounds** taken from SLOOP and JIANT (241 in all), takes two click fixes of Skiff 2.7 (ANALOG, TRIO)
 > and names its sources at boot. 0.13 takes five engines from **Clipper** (ACID, JUNO, ENSEMBLE, VPS, MACRO) and
-> their 83 factory sounds (324 in all).
+> their 83 factory sounds (324 in all). 0.14 takes **Guru-600**'s **P600** engine (a Prophet-600: two oscillators,
+> sync, Poly-Mod, a filter with its own envelope), its 20 settings and 254 of its sounds (578 in all).
 
 ## Gabare compared with KAWA
 
@@ -32,11 +33,11 @@ Gabare starts from KAWA 0.10. Anything not listed here is KAWA as it is; in the 
 
 | | KAWA 0.10 | Gabare | Since |
 | --- | --- | --- | --- |
-| Engines | 6: PULSE, WAVE, NOISE, FM, KIT, SAMPLE | 20: PULSE, WAVE, FM, KIT (KAWA); ANALOG, PHASE, LOFI, VOICE, TRIO, WHEEL, PHYS (Skiff); STRING, ADD (JIANT); NOISE and FM4 (SLOOP); ACID, JUNO, ENSEMBLE, VPS, MACRO (Clipper), 324 factory sounds (55 of them from SLOOP and JIANT, 0.12, 83 from Clipper, 0.13) | 0.1 (STRING, ADD: 0.3; NOISE, FM4: 0.9; Clipper: 0.13) |
+| Engines | 6: PULSE, WAVE, NOISE, FM, KIT, SAMPLE | 21: PULSE, WAVE, FM, KIT (KAWA); ANALOG, PHASE, LOFI, VOICE, TRIO, WHEEL, PHYS (Skiff); STRING, ADD (JIANT); NOISE and FM4 (SLOOP); ACID, JUNO, ENSEMBLE, VPS, MACRO (Clipper); P600 (Guru-600), 578 factory sounds (55 of them from SLOOP and JIANT, 0.12, 83 from Clipper, 0.13, 254 from Guru-600, 0.14) | 0.1 (STRING, ADD: 0.3; NOISE, FM4: 0.9; Clipper: 0.13; P600: 0.14) |
 | SAMPLE | the SAMPLE engine, its breaks, 4 slots of your own samples | **removed** (0.9, ~200 KB): an old song opens its SAMPLE tracks on the PERCUS kit, its old NOISE on SLOOP's | 0.9 |
 | Save slots | 4, AUTO among them, then room for 4 samples | **8**: AUTO and 1 to 7 (white keys 1 to 7), in KAWA's sample room, free since 0.9 | 0.12 |
 | Update | a black screen while it writes | a **progress screen**: the step (in French and English), a bar, "DO NOT UNPLUG"; the same for a song received from Fm1Studio | 0.12 |
-| Load | FM on one track | FM on one track, **PHYS, ACID and JUNO on four at most** (together) | 0.2 (ACID, JUNO: 0.13) |
+| Load | FM on one track | FM on one track, **PHYS, ACID, JUNO and P600 on four at most** (together) | 0.2 (ACID, JUNO: 0.13; P600: 0.14) |
 | Arpeggio | the ARP cell effect | also an **arpeggiator on the keys** (ARPEGGIO page, written by REC); SLOOP's 15 modes, swing, chance, keys hold (ARPEGGIO 2, 0.9) | 0.3 |
 | Track effect | 9 types | also SLOOP's INSERT types: SOFT, HARD, FOLD, FUZZ, PHASER, FLANGER, CHORUS | 0.9 |
 | MIDI in | clock; notes on the cursor's track, over USB | also the TRS MIDI IN, channels 1-6 on tracks 1-6 (OPTIONS), CCs, Program Change, pitch bend, sustain | 0.9 |
@@ -50,7 +51,7 @@ Gabare starts from KAWA 0.10. Anything not listed here is KAWA as it is; in the 
 | Chords | one note a track | the **ACC** cell effect, up to 4 notes together | 0.6 |
 | FM track (**FM SOUND**) | KAWA's 12 FM sounds | also the **FM-1's 128 original voices** (0.5) and a **DX7 bank** of 32 voices (0.3) | 0.3 |
 | Song over USB | — | read by a computer (0.7), received from one (0.8) | 0.7 |
-| Package | `kawa-X.Y.fwsc`, identity `FM-1_957` | `gabare-X.Y.fwsc`, identity `FM-1_947`, boot screen GABARE and its sources (KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Clipper, Melodee; LOOM-8 for the idea of scenes, 0.12; Clipper, 0.13) | 0.1 |
+| Package | `kawa-X.Y.fwsc`, identity `FM-1_957` | `gabare-X.Y.fwsc`, identity `FM-1_947`, boot screen GABARE and its sources (KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Clipper, Guru-600, Melodee; LOOM-8 for the idea of scenes, 0.12; Clipper, 0.13; Guru-600, 0.14) | 0.1 |
 | Flash chip | both of the FM-1's (since KAWA 0.8): the first units' Puya P25Q80, the UC25HQ80 of those sold from late 2026; any other: no save, no update | the same, and on an unknown chip sending a DX7 bank is refused too | 0.9 |
 
 SysEx commands added to KAWA's 1 to 6 (same frame, see the top of `source/firmware/src/kawa_sysex.c`): INFO says
@@ -58,7 +59,8 @@ more (`GABARE`, engines, bank, song size and format, whether a song is accepted,
 19 reads it back (0.4); 20 reads the song (0.7); 21 to 23 receive a song (0.8); 24 turns PC MODE on or off (0.9). Pages added: [dx7.html](dx7.html)
 (send a DX7 bank), [aide.html](aide.html) (the cheat sheet, in French) and [tuto.html](tuto.html) (a tutorial for children, in French); [index.html](index.html) is KAWA's
 installer, in French, taking the newest `gabare-*.fwsc`. KAWA's projects, samples and settings load as they are; projects
-move to format 6 (0.11, scenes), a format-5 project taking the song's mutes in every pattern. Not the other way round: a
+move to format 6 (0.11, scenes), a format-5 project taking the song's mutes in every pattern, then format 7 (0.14, each track's 12 P600
+settings; a format-6 song takes their starting values). Not the other way round: a
 song saved by Gabare 0.11 or later no longer loads under KAWA or Gabare 0.10 (keep a copy with Fm1Studio's *Importer le morceau*).
 Slots 4 to 7 (0.12) lie in KAWA's sample room: back on KAWA they read as empty, and sending it a sample erases the song there. The [web emulator](emulator/index.html) runs Gabare; KAWA's [manual](manual/index.html)
 does not show what Gabare adds. The site (GitHub Pages) deploys from the branch `gabare`, and a version tag (`v0.8`)
@@ -66,15 +68,18 @@ has The Firmware Hub's workflow build and sign `gabare-0.8.fwsc`.
 
 ## What Gabare adds
 
-- **Twenty engines.** Four of KAWA's (PULSE, WAVE, FM, KIT; SAMPLE and its NOISE are gone since 0.9), seven of
+- **Twenty-one engines.** Four of KAWA's (PULSE, WAVE, FM, KIT; SAMPLE and its NOISE are gone since 0.9), seven of
   [Skiff](https://github.com/illuminus5/skiff)'s (ANALOG, PHASE, LOFI, VOICE, TRIO, WHEEL, PHYS), two of
   [JIANT](https://github.com/juanjiant-bit/JIANT)'s (STRING, ADD) and two of [SLOOP](https://github.com/isod89/sloop-fm1)'s
   (NOISE, FM4 = its DIGITAL) and five of [Clipper](https://github.com/isod89/clipper-fm1)'s (ACID: a 303 bass with
-  accent at volume F and slide under GLIDE; JUNO, with its chorus, mono; ENSEMBLE = its STRINGS; VPS; MACRO), with
+  accent at volume F and slide under GLIDE; JUNO, with its chorus, mono; ENSEMBLE = its STRINGS; VPS; MACRO) and [Guru-600](https://github.com/MarcGoudy/guru-600)'s P600 (a Prophet-600 with its sync, Poly-Mod
+  and filter envelope; three more SOUND pages, FILTER ENV, OSC 2 and POLY MOD, for its 12 other settings, kept in the
+  song; KAWA's LFO on SHAPE sweeps its pulse widths, on FILTER its filter), with
   their factory sounds. SOUND page: PRESETS goes through the sounds, engine after engine in the strip's order (0.13),
   passing FM while another track has it; ARP held + PRESETS changes the engine, in the same order; their 8 knobs are SOUND 1 and 2. FM plays on one track, **PHYS, ACID and JUNO on four
-  at most** together (three PHYS tracks take 68 % of the FM-1's audio time; ACID and JUNO cost about as much).
-  Clipper's five do not play ACC chords.
+  at most** together (three PHYS tracks take 68 % of the FM-1's audio time; ACID, JUNO and P600 cost about as much).
+  Clipper's five and P600 do not play ACC chords. P600's sounds are brought to KAWA: one voice a note (36 lose their
+  unison), one LFO (the deepest target), a vibrato of 0.23 semitone at most (19 had it deeper).
 - **An arpeggiator.** SCL goes SCALE → ARPEGGIO → ARPEGGIO 2 → MAGIC. K1 the mode (UP, DOWN, UP+DOWN, RANDOM, AS PLAYED,
   and since 0.9 SLOOP's REPEAT, DOWN+UP, UP+8VA, CONVERGE, DIVERGE, PINKY, THUMB, WALK, CHORD); ARPEGGIO 2: swing, chance,
   keys hold; K2 the
@@ -100,7 +105,9 @@ GPL-3.0; PHYS has models ported from DaisySP and Rings (MIT). 55 factory sounds 
 their settings with the envelope on KAWA's scale, kept after a render check against the original. The idea of scenes
 comes from LOOM-8; no code does. ACID, JUNO, ENSEMBLE, VPS and MACRO (0.13) are Clipper 1.3.1's (3dSam), with their
 83 factory sounds and the helpers of its `dsp.c` (`skiff/cl_dsp.c`: the ladder, after Zavalishin); their rendering
-is unchanged, JUNO's chorus is made mono. See [LICENSING.md](LICENSING.md).
+is unchanged, JUNO's chorus is made mono. P600 (0.14) is Guru-600 1.7.0's (Marc Massé), its render unchanged,
+without its SysEx import, storage and menus; its sounds are Guru-600's: Sequential's 100 factory programs, the p600fw
+project's v2022 collection and Guru-600's own (after Surge XT, and Marc Massé's). See [LICENSING.md](LICENSING.md).
 
 ---
 

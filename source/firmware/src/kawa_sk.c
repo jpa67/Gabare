@@ -64,12 +64,14 @@ static uint32_t sk_rng(void)
 #include "skiff/eng_ensemble.c"                /* (STRINGS: before MACRO, which plays its registers) */
 #include "skiff/eng_vps.c"
 #include "skiff/eng_macro.c"
+#include "skiff/eng_p600.c"                    /* (Gabare 0.14) Guru-600's (Marc Massé): a Prophet-600 voice */
 /* a track's engine memory: the biggest engine's (PHYS: one model slot, the only voice's). The engines with memory of
  * their own play v[0] only (no chord): one voice's */
 typedef union {
     phys_slot_t phys[1];
     drw_vc_t wheel[1];                          /* (WHEEL's, ADD's) */
     int16_t string[ST_SL];                      /* (STRING's line) */
+    p6mem_t p600[1];                            /* ((0.14) P600's high-pass, sub-oscillator and LFO B) */
 } sk_mem_t;
 #undef clamp
 #undef blep
@@ -95,19 +97,22 @@ typedef union {
 /* ---- the bridge: KAWA's engine numbers from E_SK0 on are these, in this order */
 static const engine_t *const SK_ENGINES[] = {&ENG_ANALOG, &ENG_PHASE, &ENG_LOFI, &ENG_FORMANT, &ENG_TRIO, &ENG_WHEEL, &ENG_PHYS, &ENG_STRING, &ENG_ADD,
                                              &ENG_NOISE, &ENG_DIGITAL,    /* ((Gabare 0.9) E_NOISE, E_DIGI) */
-                                             &ENG_ACID, &ENG_JUNO, &ENG_STRINGS, &ENG_VPS, &ENG_MACRO};   /* ((0.13) Clipper's) */
+                                             &ENG_ACID, &ENG_JUNO, &ENG_STRINGS, &ENG_VPS, &ENG_MACRO,   /* ((0.13) Clipper's) */
+                                             &ENG_P600};   /* ((0.14) Guru-600's) */
 #define SK_N ((uint32_t)NELEM(SK_ENGINES))
 typedef char sk_engines_listed[E_N - E_SK0 == SK_N ? 1 : -1];
 
 /* each engine's level (Q4): Skiff's 11/16; (Gabare) JIANT's STRING and ADD play ~12 and ~8 dB under them (measured on
  * their factory sounds), brought up to them */
 static const uint8_t SK_GAIN[] = {11, 11, 11, 11, 11, 11, 11, 33, 22, 11, 11,
-                                  11, 25, 16, 7, 11};   /* ((0.13) Clipper's: JUNO ~7 dB under, ENSEMBLE ~3, VPS ~4 over) */
+                                  11, 25, 16, 7, 11,    /* ((0.13) Clipper's: JUNO ~7 dB under, ENSEMBLE ~3, VPS ~4 over) */
+                                  10};                  /* ((0.14) P600: its render is 6 dB over Skiff's, its median as ANALOG's) */
 typedef char sk_gains_listed[NELEM(SK_GAIN) == SK_N ? 1 : -1];
 /* (Gabare) the engines that play an ACC chord (one voice a note): ANALOG, PHASE, LOFI, TRIO; not VOICE (too heavy), nor
  * the ones with memory of their own (WHEEL, PHYS, STRING, ADD) */
 static const uint8_t SK_CHORD[] = {1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1,   /* ((0.9) DIGITAL: yes; NOISE: no) */
-                                   0, 0, 0, 0, 0};   /* ((0.13) Clipper's: no, a voice costs 1.3 .. 2.4 x ANALOG's (host) */
+                                   0, 0, 0, 0, 0,    /* ((0.13) Clipper's: no, a voice costs 1.3 .. 2.4 x ANALOG's (host) */
+                                   0};               /* ((0.14) P600) */
 typedef char sk_chords_listed[NELEM(SK_CHORD) == SK_N && CHORD_MAX <= NELEM(sk_trk[0].v) ? 1 : -1];
 static uint8_t sk_nv[NTRK];                     /* the voices the last note started */
 
@@ -131,6 +136,17 @@ static void sk_knobs(uint32_t t)
         sk_trk[t].p[P_E0 + i] = prj.snd[t].p[P_S0 + i];
     /* (Gabare) STRING's damper when the note is let go (an OFF): KAWA's RELEASE, 0..15 -> 7..127 */
     sk_trk[t].p[SK_P_REL] = (int16_t)(prj.snd[t].p[P_REL] * 8 + 7);
+    if (prj.snd[t].engine == E_P600) {          /* ((0.14) P600: the panel's other twelve, from the project */
+        int16_t *q = sk_trk[t].p;
+        const int8_t *x = prj.p6[t];
+        q[P6_FATK] = x[PX_ATT]; q[P6_FDEC] = x[PX_DEC]; q[P6_FSUS] = x[PX_SUS]; q[P6_FREL] = x[PX_REL];
+        q[P6_APW] = x[PX_PWA]; q[P6_BPW] = x[PX_PWB]; q[P6_BFIN] = x[PX_BFIN]; q[P6_SYNC] = x[PX_SYNC];
+        q[P6_PMENV] = x[PX_PMENV]; q[P6_PMB] = x[PX_PMB]; q[P6_PMDST] = x[PX_PMDST]; q[P6_KBD] = x[PX_KBD];
+        /* Guru-600's later extras as its factory programs have them (eng_p600.c p600_preset): a little VINTAGE, the
+         * rest off. SUB and LFO B's depth are kept inverted (127: none), LFO B's DEST past its names (OFF) */
+        q[P6_VINT] = 24; q[P6_HPF] = 0; q[P6_SUB] = 127; q[P6_NOIS] = 0;
+        q[P6_L2RATE] = 60; q[P6_L2AMT] = 127; q[P6_L2DST] = P6L2_OFF; q[P6_PMD2] = 0; q[P6_SLOPE] = 0;
+    }
 }
 
 /* a new note: the engine's voice starts again (its phases, its filter: Skiff's note_on); (Gabare) an ACC chord of nch
@@ -203,7 +219,7 @@ static void sk_note_off(uint32_t t)
 /* a chunk of the raw sound (added to raw[], silent otherwise): pit, the pitch as KAWA made it (Q8 semitones); env,
  * KAWA's envelope (Q16), for ENV>EFF on the engine's filter. Skiff's engines run in blocks of SK_BLOCK (its CTL, 32):
  * one is rendered every other chunk, as KAWA's FM does, and played in two halves */
-static void sk_chunk(uint32_t t, int32_t *raw, int32_t pit, int32_t env, uint32_t nch, const int8_t *off)
+static void sk_chunk(uint32_t t, int32_t *raw, int32_t pit, int32_t env, uint32_t nch, const int8_t *off, int32_t lfo)
 {
     const int8_t *p = prj.snd[t].p;
     track_t *k = &sk_trk[t];
@@ -225,6 +241,11 @@ static void sk_chunk(uint32_t t, int32_t *raw, int32_t pit, int32_t env, uint32_
     m.envq15 = env >> 1;
     m.cutoff = ((env >> 1) * (p[P_MENVA] * 4)) >> 7;   /* as Skiff's ENV -> FILTER (-64..63): ENV>EFF x 4 */
     m.shape = 64 << 8;
+    if (eng == &ENG_P600) {                     /* ((0.14) P600: KAWA's LFO to its pulse widths (SHAPE) and its cutoff */
+        uint32_t dst = (uint32_t)p[P_LFOD];     /* (FILTER), as Guru-600's LFO does: depth 15 its full 63 */
+        if (dst == LFD_SHAPE) m.shape += (lfo * 63) >> 7;
+        else if (dst == LFD_FILT) m.cutoff += (lfo * 63) >> 7;
+    }
     if (eng->block)
         eng->block(k);
     for (i = 0; i < SK_BLOCK; i++)

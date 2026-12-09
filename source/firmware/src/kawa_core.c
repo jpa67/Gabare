@@ -56,7 +56,7 @@ typedef struct {
     uint8_t len, on, pad[2];                    /* len 1..16 */
 } groove_t;
 #define PRJ_MAGIC 0x4157414Bu                   /* "KAWA" */
-#define PRJ_VERSION 6u                          /* ((Gabare 0.11) 6: the scenes, after the groove) */
+#define PRJ_VERSION 7u                          /* ((Gabare 0.11) 6: the scenes, after the groove; (0.14) 7: P600's panel */
 typedef struct {
     uint32_t magic, version;
     char name[16];
@@ -79,6 +79,9 @@ typedef struct {
      * so playing and drawing a pattern read its own cells as before. scn_mute: the tracks muted in this scene (a bit each) */
     uint8_t scn_src[NPAT][NTRK];
     uint8_t scn_mute[NPAT];
+    /* (Gabare 0.14, format 7) each track's P600 panel, the twelve values past its SOUND 1-2 (kawa_data.c P6D: FILTER ENV,
+     * OSC 2, POLY MOD); read only while the track plays P600 */
+    int8_t p6[NTRK][12];
     uint32_t crc;
 } project_t;
 

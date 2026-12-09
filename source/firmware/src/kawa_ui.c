@@ -726,12 +726,14 @@ static void draw_fx_curve(int32_t x0, int32_t y0, int32_t w, int32_t h, const in
 }
 
 /* the SOUND page's pages: the FM track has its operators too */
-static uint32_t sp_n(uint32_t t) { return ENG(t) == E_FM ? 8u : 6u; }
+static uint32_t sp_n(uint32_t t) { return ENG(t) == E_FM ? 8u : ENG(t) == E_P600 ? 9u : 6u; }
 static uint32_t sp_at(uint32_t t, uint32_t i)
 {
     if (ENG(t) == E_FM) return SP_LIST_FM[i % 8u];
+    if (ENG(t) == E_P600) return SP_LIST_P6[i % 9u];   /* ((0.14) P600's panel: FILTER ENV, OSC 2, POLY MOD) */
     return SP_LIST[i % 6u];
 }
+static int sp_p6(uint32_t sp) { return sp == SP_P6ENV || sp == SP_P6OSC || sp == SP_P6PM; }
 /* EDIT goes round SOUND, SOUND 2, (OPERATOR, OP ENVELOPE), EFFECT, TABLE; LFO has its own two: LFO, MODULATION.
  * SELECT goes along the group of the page it is on */
 static uint32_t sg_lfo(uint32_t t, uint32_t i) { uint32_t sp = sp_at(t, i); return sp == SP_LFO || sp == SP_MOD; }
@@ -744,7 +746,7 @@ static uint32_t sg_list(uint32_t t, uint32_t lfo, uint8_t *l)   /* the group's p
 }
 static void sg_move(int32_t d, int wrap)        /* the next page of the group (SELECT stops at the ends, a button goes round) */
 {
-    uint8_t l[8];
+    uint8_t l[10];
     uint32_t t = trk(), n = sg_list(t, sg_lfo(t, snd_page), l), i, pos = 0;
     int32_t q;
     for (i = 0; i < n; i++)
@@ -939,9 +941,9 @@ static void draw_sound(void)
     if (g_vis(40, 102)) {
         g_rect(0, 40, 240, 104, C_BG);           /* (to the cards at 144: no row left unpainted) */
         if (sp == SP_SON1) {                    /* the engines: the factory sound's (PRESETS), or ARP + PRESETS (FM: one track only) */
-            static const char *const E3[LANG_N][E_N] = {{"CAR", "OND", "-", "FM", "KIT", "-", "ANA", "PHA", "LOF", "VOI", "TRI", "ORG", "PHY", "COR", "ADD", "BRU", "FM4", "ACI", "JUN", "ENS", "VPS", "MAC"},
-                                                         {"PUL", "WAV", "-", "FM", "KIT", "-", "ANA", "PHA", "LOF", "VOI", "TRI", "WHE", "PHY", "STR", "ADD", "NOI", "FM4", "ACI", "JUN", "ENS", "VPS", "MAC"},
-                                                         {"PUL", "OND", "-", "FM", "KIT", "-", "ANA", "FAS", "LOF", "VOZ", "TRI", "ORG", "FIS", "CUE", "ADD", "RUI", "FM4", "ACI", "JUN", "ENS", "VPS", "MAC"}};
+            static const char *const E3[LANG_N][E_N] = {{"CAR", "OND", "-", "FM", "KIT", "-", "ANA", "PHA", "LOF", "VOI", "TRI", "ORG", "PHY", "COR", "ADD", "BRU", "FM4", "ACI", "JUN", "ENS", "VPS", "MAC", "P6"},
+                                                         {"PUL", "WAV", "-", "FM", "KIT", "-", "ANA", "PHA", "LOF", "VOI", "TRI", "WHE", "PHY", "STR", "ADD", "NOI", "FM4", "ACI", "JUN", "ENS", "VPS", "MAC", "P6"},
+                                                         {"PUL", "OND", "-", "FM", "KIT", "-", "ANA", "FAS", "LOF", "VOZ", "TRI", "ORG", "FIS", "CUE", "ADD", "RUI", "FM4", "ACI", "JUN", "ENS", "VPS", "MAC", "P6"}};
             /* (Fm1Studio) more engines than fit: seven at a time around this one, a mark where others are; ((0.9) in
              * ENG_ORDER) */
             const uint32_t pe = eng_pos(e), shown = ENG_NORDER < 7u ? ENG_NORDER : 7u,
@@ -959,7 +961,7 @@ static void draw_sound(void)
                 g_text(x + 13, 41, E3[lang][i], on ? C_INK : off ? C_RULE : C_TXT, T_CROP | (on ? T_BOLD : 0));
             }
         } else {                                /* the page's name, and where it is among them: EDIT goes round */
-            uint8_t gl[8];
+            uint8_t gl[10];
             uint32_t n = sg_list(t, sg_lfo(t, snd_page), gl);
             int32_t w = g_text_w(SP_NAMES[lang][sp]) + 10;
             g_rrect(4, 41, w, 14, col);
@@ -1040,6 +1042,17 @@ static void draw_sound(void)
                 g_rrect(x, y, 26, 36, lit ? col : g_mix(C_BG2, col, 50));
                 g_text_c(x + 13, y + 12, drum_code(t, i, 0), lit ? C_INK : C_TXT, T_CROP | T_BOLD);
             }
+        } else if (sp_p6(sp)) {                 /* ((0.14) P600's panel: the twelve as bars, this page's four lit */
+            const int8_t *x = prj.p6[t];
+            g_text(14, 62, "P600", col, T_CROP | T_BOLD);
+            g_text(226 - g_text_w(SP_NAMES[lang][sp]), 62, SP_NAMES[lang][sp], C_FAINT, T_CROP);
+            for (i = 0; i < P6_N; i++) {
+                const pdesc_t *d = &P6D[i];
+                int32_t xx = 14 + (int32_t)i * 18 + (int32_t)(i / 4u) * 4, h = (x[i] - d->lo) * 46 / (d->hi - d->lo);
+                int lit = i / 4u == (uint32_t)(sp - SP_P6ENV);
+                g_rect(xx, 84, 14, 46, C_BG);
+                if (h) g_rect(xx, 130 - h, 14, h, lit ? KNOB_COL[i & 3u] : C_RULE);
+            }
         } else if (is_sk(e)) {                  /* (Gabare) Skiff's engine: its name, the page's, its eight knobs as bars */
             const char *pt = sk_engine(e)->page_title[sp == SP_SON2];
             g_text(14, 62, ENGINE_NAME[e], col, T_CROP | T_BOLD);
@@ -1054,6 +1067,21 @@ static void draw_sound(void)
     }
     if (sp == SP_TABLE) {                       /* the table takes the page down to the bottom line */
         draw_table(t, col);
+        return;
+    }
+    if (sp_p6(sp)) {                            /* ((0.14) P600's panel: four of its twelve */
+        for (i = 0; i < 4u; i++) {
+            uint32_t k = SP_FIRST[sp] + i;
+            const pdesc_t *d = &P6D[k];
+            int32_t v = prj.p6[t][k];
+            param_text(d, v, s, 0);
+            s[8] = 0;
+            if (g_vis(144, 80)) {
+                g_rect((int32_t)i * 60, 144, 60, 80, C_BG);
+                card(i, 1 + (int32_t)i * 60, 146, 76, d->name[lang], s, v - d->lo, d->hi - d->lo);
+            }
+            hint(i, d->name[lang], "", s);
+        }
         return;
     }
     if (sp == SP_OP || sp == SP_OPENV) {        /* an operator's four knobs */
@@ -2101,6 +2129,10 @@ static const help_t HELP_TABLE[LANG_N] = {
     {{"PAGE SUIVANTE", "PISTE", "LIGNE TABLE"}, {"LIGNE 0: VITESSE LONG BOUCLE", "K4 SUR LA LIGNE 0: ACTIVE", "ARP: EFFACE LE PAS"}},
     {{"NEXT PAGE", "TRACK", "TABLE ROW"}, {"ROW 0: SPEED LENGTH LOOP", "K4 ON ROW 0: ON / OFF", "ARP: CLEARS THE STEP"}},
     {{"PAG. SIGUIENTE", "PISTA", "FILA TABLA"}, {"FILA 0: VELOC LARGO BUCLE", "K4 EN LA FILA 0: ACTIVA", "ARP: BORRA EL PASO"}}};
+static const help_t HELP_P6[LANG_N] = {      /* ((0.14) P600's panel pages */
+    {{"PAGE SUIVANTE", "PISTE", "-"}, {"ENV FILTRE: SON FILTRE A LUI", "SYNC: A SUIT B, PM: B BOUGE A", "PM ENV/B: VERS A, FILTRE"}},
+    {{"NEXT PAGE", "TRACK", "-"}, {"FILTER ENV: ITS OWN FILTER", "SYNC: A FOLLOWS B, PM: B MOVES A", "PM ENV/B: TO A, FILTER"}},
+    {{"PAG. SIGUIENTE", "PISTA", "-"}, {"ENV FILTRO: SU PROPIO FILTRO", "SYNC: A SIGUE B, PM: B MUEVE A", "PM ENV/B: A A, FILTRO"}}};
 static void draw_help(void)
 {
     static const char *const BT[12] = {"FX", "SCL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"};
@@ -2112,6 +2144,7 @@ static void draw_help(void)
                       : help_pg == PG_FXSEQ ? &HELP_FXSEQ[lang]
                       : help_pg == PG_ARP ? &HELP_ARP[lang]
                       : help_pg == PG_SOUND && hsp == SP_TABLE ? &HELP_TABLE[lang]
+                      : help_pg == PG_SOUND && sp_p6(hsp) ? &HELP_P6[lang]
                       : &HELP[lang][help_pg < PG_HELP ? help_pg : 0];
     static const char *const ENC[3] = {"SELECT", "ALGO", "PRESETS"};
     uint32_t i;
@@ -2172,7 +2205,8 @@ static const uint8_t BOOT_STAR[4][2] = {{40, 12}, {22, 50}, {204, 96}, {228, 106
  * the scenes' idea, no code */
 static const char *const BOOT_SRC[][2] = {
     {"KAWA", " by Omnipotard"}, {"Dinghy", " by zvenson"}, {"Felucca", " by Hugelton"}, {"Skiff", " by illuminus5"},
-    {"JIANT", " by Juan Jiant"}, {"SLOOP", " by isod89"}, {"Clipper", " by 3dSam"}, {"Melodee", " by Kerem Kilic"},
+    {"JIANT", " by Juan Jiant"}, {"SLOOP", " by isod89"}, {"Clipper", " by 3dSam"}, {"Guru-600", " by Marc Masse"},
+    {"Melodee", " by Kerem Kilic"},
     {"LOOM-8", ": scenes"}};
 #define BOOT_NSRC ((uint32_t)(sizeof BOOT_SRC / sizeof BOOT_SRC[0]))
 static void g_text_sh(int32_t x, int32_t y, const char *s, uint16_t c, uint32_t mode)   /* with a shadow */
@@ -2204,7 +2238,7 @@ static void draw_boot(void)
     g_text_sh(233 - g_text_w("Pocket Tracker"), 44, "Pocket Tracker", C_GOLD, T_BOLD);
     for (i = 0; i < BOOT_NSRC; i++) {           /* ((Gabare 0.12) where Gabare comes from: the project in gold, who made it */
         const char *n = BOOT_SRC[i][0], *w = i + 1u == BOOT_NSRC ? TR(BOOT_SRC[i][1], "'s scenes", ": escenas") : BOOT_SRC[i][1];
-        int32_t y = 58 + (int32_t)i * 15, x = 233 - g_text_w(n) - g_text_w(w);   /* ((0.13) nine: 15 px apart) */
+        int32_t y = 58 + (int32_t)i * 14, x = 233 - g_text_w(n) - g_text_w(w);   /* ((0.14) ten: 14 px apart) */
         g_text_sh(x, y, n, C_GOLD, 0);
         g_text_sh(x + g_text_w(n), y, w, C_TXT, 0);
     }
@@ -2600,6 +2634,15 @@ static void knob(uint32_t i, int32_t d)
         uint32_t sp = sp_at(t, snd_page);
         pre_cand = PRE_NONE;                        /* (a knob: the factory sound shown is dropped, the sound stays) */
         if (sp == SP_TABLE) { undo_push_snd(t, 1); table_turn(t, i, d); break; }
+        if (sp_p6(sp)) {                        /* ((0.14) P600's panel */
+            uint32_t k = SP_FIRST[sp] + i;
+            int32_t nv = clampi(prj.p6[t][k] + d, P6D[k].lo, P6D[k].hi);
+            if (nv == prj.p6[t][k]) break;
+            undo_push_snd(t, 1);
+            prj.p6[t][k] = (int8_t)nv;
+            touched();
+            break;
+        }
         if (sp == SP_OP || sp == SP_OPENV) {    /* an operator of the FM track */
             uint32_t k = (sp == SP_OP ? OPK_LEVEL : OPK_ATT) + i;
             if (clampi(op_get(fm_op, k) + d, OPK_LO[k], OPK_HI[k]) == op_get(fm_op, k)) break;   /* (at its end: nothing to undo) */
