@@ -28,14 +28,16 @@ static const char *dx_name(uint32_t k);
 static const char *mv_name(uint32_t k);
 #define NTRK 6u                                /* six tracks: the FM-1's audio interrupt keeps a wide margin */
 enum { E_PULSE, E_WAVE, E_XNOISE, E_FM, E_KIT, E_XSAMPLE, E_ANALOG, E_PHASE, E_LOFI, E_VOICE, E_TRIO, E_WHEEL, E_PHYS, E_STRING, E_ADD,
-       E_NOISE, E_DIGI, E_N };
+       E_NOISE, E_DIGI, E_ACID, E_JUNO, E_ENSEMBLE, E_VPS, E_MACRO, E_N };
 /* (Gabare 0.9) E_XNOISE (KAWA's BRUIT) and E_XSAMPLE (SAMPLE) are retired: their numbers stay (they are in the songs),
  * nothing plays them, a song's sound on one becomes NOISE or KIT (prj_sanitize). NOISE and DIGITAL (FM4) are SLOOP's
- * (Felucca's), in Skiff's form like the engines from E_SK0 on (kawa_sk.c) */
+ * (Felucca's), in Skiff's form like the engines from E_SK0 on (kawa_sk.c); (Gabare 0.13) ACID, JUNO, ENSEMBLE (STRINGS),
+ * VPS and MACRO are Clipper's (3dSam), in the same form */
 #define E_RETIRED(e) ((e) == E_XNOISE || (e) == E_XSAMPLE)
 /* (0.9) the engines as the strip shows them and ARP + PRESETS goes through them: KAWA's first, NOISE by them, FM4 by FM */
-static const uint8_t ENG_ORDER[] = {E_PULSE, E_WAVE, E_NOISE, E_FM, E_DIGI, E_KIT, E_ANALOG, E_PHASE, E_LOFI, E_VOICE, E_TRIO,
-                                    E_WHEEL, E_PHYS, E_STRING, E_ADD};
+static const uint8_t ENG_ORDER[] = {E_PULSE, E_WAVE, E_NOISE, E_FM, E_DIGI, E_KIT, E_ANALOG, E_ACID, E_JUNO, E_PHASE, E_VPS,
+                                    E_LOFI, E_VOICE, E_TRIO, E_WHEEL, E_ENSEMBLE, E_PHYS, E_STRING, E_ADD, E_MACRO};   /* ((0.13)
+                                    * Clipper's by their kin: ACID and JUNO by ANALOG, VPS by PHASE, ENSEMBLE by WHEEL) */
 #define ENG_NORDER ((uint32_t)(sizeof ENG_ORDER / sizeof ENG_ORDER[0]))
 typedef char eng_order_all[ENG_NORDER == E_N - 2u ? 1 : -1];
 static uint32_t eng_pos(uint32_t e)             /* where an engine is in ENG_ORDER */
@@ -46,12 +48,15 @@ static uint32_t eng_pos(uint32_t e)             /* where an engine is in ENG_ORD
     return 0;
 }   /* (Fm1Studio) from E_SK0 on: Skiff's (kawa_sk.c) */
 #define E_SK0 E_ANALOG
-static const char *const ENGINE_NAMES[LANG_N][E_N] = {{"CARRE", "ONDE", "-", "FM", "KIT", "-", "ANALOG", "PHASE", "LOFI", "VOIX", "TRIO", "ORGUE", "PHYS", "CORDE", "ADD", "BRUIT", "FM4"},
-                                                      {"PULSE", "WAVE", "-", "FM", "KIT", "-", "ANALOG", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "STRING", "ADD", "NOISE", "FM4"},
-                                                      {"PULSO", "ONDA", "-", "FM", "KIT", "-", "ANALOG", "FASE", "LOFI", "VOZ", "TRIO", "ORGANO", "FISICO", "CUERDA", "ADD", "RUIDO", "FM4"}};
+static const char *const ENGINE_NAMES[LANG_N][E_N] = {{"CARRE", "ONDE", "-", "FM", "KIT", "-", "ANALOG", "PHASE", "LOFI", "VOIX", "TRIO", "ORGUE", "PHYS", "CORDE", "ADD", "BRUIT", "FM4",
+                                                       "ACID", "JUNO", "ENSEMBLE", "VPS", "MACRO"},
+                                                      {"PULSE", "WAVE", "-", "FM", "KIT", "-", "ANALOG", "PHASE", "LOFI", "VOICE", "TRIO", "WHEEL", "PHYS", "STRING", "ADD", "NOISE", "FM4",
+                                                       "ACID", "JUNO", "ENSEMBLE", "VPS", "MACRO"},
+                                                      {"PULSO", "ONDA", "-", "FM", "KIT", "-", "ANALOG", "FASE", "LOFI", "VOZ", "TRIO", "ORGANO", "FISICO", "CUERDA", "ADD", "RUIDO", "FM4",
+                                                       "ACID", "JUNO", "ENSEMBLE", "VPS", "MACRO"}};
 #define ENGINE_NAME ENGINE_NAMES[lang]
 static const uint8_t ENGINE_ICON[E_N] = {ICO_PULSE, ICO_WAVE, ICO_NOISE, ICO_FM, ICO_KIT, ICO_SAMPLE, ICO_LPF, ICO_SHAPE, ICO_PIXEL, ICO_VIB, ICO_TRI3, ICO_DISC, ICO_RING, ICO_BEND, ICO_VOL,
-                                        ICO_NOISE, ICO_FM};
+                                        ICO_NOISE, ICO_FM, ICO_BASS, ICO_UNI, ICO_TREM, ICO_BPF, ICO_TARGET};
 
 /* ---- themes (OPTIONS, KNOB 1): the screen's colours. KAWA is the look of 0.1 */
 typedef struct {
@@ -187,6 +192,13 @@ static const char *const L_SK_ADD_0[] = {"HARM", "ODD", "WIDE", "BELL", "BAR", "
 static const char *const L_SK_NOISE_0[] = {"ANLG", "DUST", "LFSR", "META", "ANLG", "DUST", "LFSR", "META", "ANLG", "DUST", "LFSR", "META"};   /* (Gabare 0.9) */
 static const char *const L_SK_DIGI_0[] = {"1", "2", "3", "4", "5", "6", "7", "8", "1", "2", "3", "4", "5", "6", "7", "8", "1", "2", "3", "4", "5", "6", "7", "8"};
 static const char *const L_SK_DIGI_1[] = {".5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "14", "16", ".5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "14", "16", ".5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "14", "16"};
+/* (Gabare 0.13) Clipper's */
+static const char *const L_SK_ACID_0[] = {"SAW", "SQR", "SAW", "SQR", "SAW", "SQR"};
+static const char *const L_SK_JUNO_0[] = {"SAW", "PLS", "S+P", "SAW", "PLS", "S+P", "SAW", "PLS", "S+P"};
+static const char *const L_SK_JUNO_4[] = {"0", "1", "2", "3", "0", "1", "2", "3", "0", "1", "2", "3"};
+static const char *const L_SK_JUNO_7[] = {"OFF", "I", "II", "I+II", "OFF", "I", "II", "I+II", "OFF", "I", "II", "I+II"};
+static const char *const L_SK_MACRO_0[] = {"ACCORD", "ESSAIM", "ADDITIF", "PAROLE", "CHORD", "SWARM", "ADDTV", "SPEECH",
+                                           "ACORDE", "ENJAMBRE", "ADITIVO", "HABLA"};
 #define PDN(fr, en, es) {fr, en, es}
 #define PD_NONE {{0, 0, 0}, 0, 0, 0, 0}
 #define PD_ENV {PDN("ATTAQUE", "ATTACK", "ATAQUE"), 0, 15, K_MS, 0}, {PDN("DECLIN", "DECAY", "CAIDA"), 0, 15, K_MS, 0}, \
@@ -327,6 +339,56 @@ static const pdesc_t PDESC[E_N][NPARAM] = {
      {PDN("DECL MOD", "MOD DEC", "CAID MOD"), 0, 127, K_NUM, 0},
      {PDN("RETOUR", "FEEDBK", "RETORNO"), 0, 127, K_NUM, 0},
      PD_NONE,
+     PD_ENV, PD_MIX, PD_FX, PD_LFO, PD_MOD},
+    /* (Gabare 0.13) ACID, Clipper's (skiff/eng_acid.c): the accent is a note at the full volume (F) */
+    {{PDN("ONDE", "WAVE", "ONDA"), 0, 1, K_LIST, L_SK_ACID_0},
+     {PDN("COUPURE", "CUTOFF", "CORTE"), 0, 127, K_NUM, 0},
+     {PDN("RES", "RES", "RES"), 0, 127, K_NUM, 0},
+     {PDN("ENV", "ENV", "ENV"), 0, 127, K_NUM, 0},
+     {PDN("DECLIN", "DECAY", "CAIDA"), 0, 127, K_NUM, 0},
+     {PDN("ACCENT", "ACCENT", "ACENTO"), 0, 127, K_NUM, 0},
+     {PDN("DISTO", "DIST", "DISTOR"), 0, 127, K_NUM, 0},
+     {PDN("BALAYAGE", "SWEEP", "BARRIDO"), 0, 127, K_NUM, 0},
+     PD_ENV, PD_MIX, PD_FX, PD_LFO, PD_MOD},
+    /* (Gabare 0.13) JUNO, Clipper's (skiff/eng_juno.c) */
+    {{PDN("ONDE", "WAVE", "ONDA"), 0, 2, K_LIST, L_SK_JUNO_0},
+     {PDN("LARGEUR", "PW", "ANCHO"), 0, 127, K_NUM, 0},
+     {PDN("SUB", "SUB", "SUB"), 0, 127, K_NUM, 0},
+     {PDN("BRUIT", "NOISE", "RUIDO"), 0, 127, K_NUM, 0},
+     {PDN("PASSE-HT", "HPF", "PASA-AL"), 0, 3, K_LIST, L_SK_JUNO_4},
+     {PDN("COUPURE", "CUTOFF", "CORTE"), 0, 127, K_NUM, 0},
+     {PDN("RES", "RES", "RES"), 0, 127, K_NUM, 0},
+     {PDN("CHORUS", "CHORUS", "CHORUS"), 0, 3, K_LIST, L_SK_JUNO_7},
+     PD_ENV, PD_MIX, PD_FX, PD_LFO, PD_MOD},
+    /* (Gabare 0.13) ENSEMBLE, Clipper's STRINGS (skiff/eng_ensemble.c) */
+    {{PDN("16'", "16'", "16'"), 0, 127, K_NUM, 0},
+     {PDN("8'", "8'", "8'"), 0, 127, K_NUM, 0},
+     {PDN("4'", "4'", "4'"), 0, 127, K_NUM, 0},
+     {PDN("ENSEMBLE", "ENSEMBLE", "ENSEMBLE"), 0, 127, K_NUM, 0},
+     {PDN("COUPURE", "CUTOFF", "CORTE"), 0, 127, K_NUM, 0},
+     {PDN("VITESSE", "RATE", "VELOC"), 0, 127, K_NUM, 0},
+     {PDN("FORME", "SHAPE", "FORMA"), 0, 127, K_NUM, 0},
+     {PDN("RES", "RES", "RES"), 0, 127, K_NUM, 0},
+     PD_ENV, PD_MIX, PD_FX, PD_LFO, PD_MOD},
+    /* (Gabare 0.13) VPS, Clipper's (skiff/eng_vps.c) */
+    {{PDN("D", "D", "D"), 0, 127, K_NUM, 0},
+     {PDN("V", "V", "V"), 0, 127, K_NUM, 0},
+     {PDN("ENV>V", "ENV>V", "ENV>V"), -64, 63, K_SIGN, 0},
+     {PDN("OSC 2", "OSC 2", "OSC 2"), 0, 127, K_NUM, 0},
+     {PDN("COUPURE", "CUTOFF", "CORTE"), 0, 127, K_NUM, 0},
+     {PDN("RES", "RES", "RES"), 0, 127, K_NUM, 0},
+     {PDN("DESACC", "DETUNE", "DESAFIN"), 0, 127, K_NUM, 0},
+     {PDN("SUB", "SUB", "SUB"), 0, 127, K_NUM, 0},
+     PD_ENV, PD_MIX, PD_FX, PD_LFO, PD_MOD},
+    /* (Gabare 0.13) MACRO, Clipper's (skiff/eng_macro.c) */
+    {{PDN("MODELE", "MODEL", "MODELO"), 0, 3, K_LIST, L_SK_MACRO_0},
+     {PDN("HARMO", "HARM", "ARMON"), 0, 127, K_NUM, 0},
+     {PDN("TIMBRE", "TIMBRE", "TIMBRE"), 0, 127, K_NUM, 0},
+     {PDN("MORPH", "MORPH", "MORPH"), 0, 127, K_NUM, 0},
+     {PDN("COUPURE", "CUTOFF", "CORTE"), 0, 127, K_NUM, 0},
+     {PDN("RES", "RES", "RES"), 0, 127, K_NUM, 0},
+     {PDN("DECLIN", "DECAY", "CAIDA"), 0, 127, K_NUM, 0},
+     {PDN("PORTE", "LPG", "PUERTA"), 0, 127, K_NUM, 0},
      PD_ENV, PD_MIX, PD_FX, PD_LFO, PD_MOD},
 };
 /* the pages of the SOUND page (EDIT again: the next one); the FM track has two more: its operators; a SAMPLE
@@ -611,6 +673,94 @@ static const preset_t PRESETS[] = {
     {{"TUBE BELL", "TUBE BELL", "TUBE BELL"}, E_DIGI, {4, 6, 1, 13, 50, 90, 0, 0}, {0, 14, 0, 13}, 0},
     {{"FM PLUCK", "FM PLUCK", "FM PLUCK"}, E_DIGI, {4, 2, 1, 3, 70, 15, 0, 0}, {0, 11, 0, 6}, 0},
     {{"FM GRAND", "FM GRAND", "FM GRAND"}, E_DIGI, {4, 1, 2, 12, 60, 40, 10, 0}, {0, 13, 2, 7}, 0},
+    /* ((Gabare 0.13) from Clipper 1.3.1 (3dSam): ACID, its sounds; the envelope on KAWA's scale */
+    {{"ACID LINE", "ACID LINE", "ACID LINE"}, E_ACID, {0, 30, 100, 70, 60, 90, 20, 60}, {0, 14, 13, 1}, 0},
+    {{"SQUELCH", "SQUELCH", "SQUELCH"}, E_ACID, {0, 24, 115, 90, 50, 127, 50, 100}, {0, 14, 13, 1}, 0},
+    {{"SQR ACID", "SQR ACID", "SQR ACID"}, E_ACID, {1, 34, 95, 60, 70, 80, 30, 50}, {0, 14, 13, 1}, 0},
+    {{"DEEP 303", "DEEP 303", "DEEP 303"}, E_ACID, {0, 20, 70, 40, 90, 60, 10, 30}, {0, 14, 14, 2}, 0},
+    {{"RUBBER", "RUBBER", "RUBBER"}, E_ACID, {0, 40, 80, 50, 40, 70, 0, 40}, {0, 11, 11, 1}, 0},
+    {{"DIST ACID", "DIST ACID", "DIST ACID"}, E_ACID, {0, 28, 108, 80, 55, 110, 110, 90}, {0, 14, 13, 1}, 0},
+    {{"ACID LEAD", "ACID LEAD", "ACID LEAD"}, E_ACID, {0, 50, 90, 60, 70, 70, 40, 60}, {0, 14, 13, 3}, 0},
+    {{"BUBBLE", "BUBBLE", "BUBBLE"}, E_ACID, {1, 44, 112, 40, 30, 100, 0, 80}, {0, 9, 7, 1}, 0},
+    {{"ACID HOUSE", "ACID HOUSE", "ACID HOUSE"}, E_ACID, {0, 36, 104, 64, 56, 100, 30, 70}, {0, 14, 13, 1}, 0},
+    {{"SQR SQUELCH", "SQR SQUELCH", "SQR SQUELCH"}, E_ACID, {1, 26, 118, 90, 46, 127, 40, 110}, {0, 14, 13, 1}, 0},
+    {{"SOFT 303", "SOFT 303", "SOFT 303"}, E_ACID, {0, 40, 60, 40, 80, 50, 0, 30}, {0, 14, 14, 2}, 0},
+    {{"ACID ARP", "ACID ARP", "ACID ARP"}, E_ACID, {0, 40, 100, 70, 50, 90, 20, 60}, {0, 14, 13, 1}, 0},
+    {{"SLIDE BASS", "SLIDE BASS", "SLIDE BASS"}, E_ACID, {0, 30, 90, 50, 70, 70, 10, 40}, {0, 14, 14, 2}, 0},
+    {{"FUZZ ACID", "FUZZ ACID", "FUZZ ACID"}, E_ACID, {0, 32, 110, 80, 50, 110, 127, 90}, {0, 14, 13, 1}, 0},
+    {{"LOW 303", "LOW 303", "LOW 303"}, E_ACID, {0, 18, 80, 50, 80, 60, 20, 40}, {0, 14, 14, 2}, 0},
+    {{"SQR LEAD 2", "SQR LEAD 2", "SQR LEAD 2"}, E_ACID, {1, 56, 80, 50, 70, 60, 30, 40}, {0, 14, 13, 3}, 0},
+    /* ((Gabare 0.13) from Clipper 1.3.1 (3dSam): JUNO, its sounds; the envelope on KAWA's scale */
+    {{"JUNO 106 PAD", "JUNO 106 PAD", "JUNO 106 PAD"}, E_JUNO, {2, 40, 40, 0, 1, 88, 20, 1}, {9, 14, 14, 14}, 10},
+    {{"JUNO BRASS", "JUNO BRASS", "JUNO BRASS"}, E_JUNO, {0, 0, 30, 0, 1, 62, 30, 0}, {1, 11, 12, 5}, 40},
+    {{"JUNO BASS", "JUNO BASS", "JUNO BASS"}, E_JUNO, {1, 50, 110, 0, 0, 58, 40, 0}, {0, 9, 8, 2}, 36},
+    {{"JUNO STRINGS", "JUNO STRINGS", "JUNO STRINGS"}, E_JUNO, {0, 0, 0, 0, 2, 96, 10, 2}, {11, 14, 14, 14}, 0},
+    {{"POLY KEYS", "POLY KEYS", "POLY KEYS"}, E_JUNO, {2, 30, 20, 0, 1, 70, 24, 1}, {0, 12, 7, 7}, 30},
+    {{"SYNTHWAVE LD", "SYNTHWAVE LD", "SYNTHWAVE LD"}, E_JUNO, {0, 0, 60, 0, 1, 90, 30, 1}, {1, 11, 13, 5}, 10},
+    {{"80S HITS", "80S HITS", "80S HITS"}, E_JUNO, {2, 20, 50, 0, 1, 56, 50, 1}, {0, 8, 0, 4}, 50},
+    {{"JUNO PIANO", "JUNO PIANO", "JUNO PIANO"}, E_JUNO, {1, 60, 30, 0, 2, 50, 20, 1}, {0, 13, 0, 9}, 50},
+    {{"DREAM PAD", "DREAM PAD", "DREAM PAD"}, E_JUNO, {2, 50, 30, 10, 2, 92, 30, 3}, {13, 14, 14, 15}, 0},
+    {{"SUB BASS 106", "SUB BASS 106", "SUB BASS 106"}, E_JUNO, {1, 0, 127, 0, 0, 40, 10, 0}, {0, 11, 13, 2}, 10},
+    {{"SYN BRASS 2", "SYN BRASS 2", "SYN BRASS 2"}, E_JUNO, {2, 10, 40, 0, 1, 54, 36, 2}, {2, 12, 11, 6}, 46},
+    {{"ARP PLUCK", "ARP PLUCK", "ARP PLUCK"}, E_JUNO, {0, 0, 40, 0, 2, 44, 50, 1}, {0, 7, 0, 4}, 56},
+    {{"NOISE SWEEP", "NOISE SWEEP", "NOISE SWEEP"}, E_JUNO, {0, 0, 0, 127, 3, 40, 90, 3}, {7, 15, 12, 14}, 50},
+    {{"JUNO ORGAN", "JUNO ORGAN", "JUNO ORGAN"}, E_JUNO, {1, 100, 90, 0, 1, 100, 0, 2}, {0, 3, 15, 2}, 0},
+    {{"SAW LEAD 106", "SAW LEAD 106", "SAW LEAD 106"}, E_JUNO, {0, 0, 30, 0, 1, 82, 44, 0}, {0, 11, 12, 4}, 24},
+    {{"HOOVER JUNO", "HOOVER JUNO", "HOOVER JUNO"}, E_JUNO, {1, 80, 60, 0, 1, 76, 20, 3}, {0, 13, 13, 5}, 0},
+    {{"TURING JUNO", "TURING JUNO", "TURING JUNO"}, E_JUNO, {0, 0, 20, 0, 2, 64, 36, 1}, {0, 7, 3, 4}, 44},
+    /* ((Gabare 0.13) from Clipper 1.3.1 (3dSam): ENSEMBLE (STRINGS), its sounds; the envelope on KAWA's scale */
+    {{"SOLINA", "SOLINA", "SOLINA"}, E_ENSEMBLE, {40, 127, 70, 100, 92, 50, 0, 10}, {5, 14, 14, 11}, 0},
+    {{"VIOLINS", "VIOLINS", "VIOLINS"}, E_ENSEMBLE, {0, 127, 100, 90, 100, 60, 20, 15}, {4, 14, 14, 9}, 0},
+    {{"CELLOS", "CELLOS", "CELLOS"}, E_ENSEMBLE, {127, 80, 0, 80, 76, 45, 30, 20}, {5, 14, 14, 11}, 0},
+    {{"ENSEMBLE 2", "ENSEMBLE 2", "ENSEMBLE 2"}, E_ENSEMBLE, {90, 110, 90, 127, 96, 55, 10, 10}, {7, 14, 15, 13}, 0},
+    {{"STR MACHINE", "STR MACHINE", "STR MACHINE"}, E_ENSEMBLE, {60, 127, 40, 110, 84, 40, 0, 25}, {3, 14, 14, 7}, 0},
+    {{"GLASS STR", "GLASS STR", "GLASS STR"}, E_ENSEMBLE, {0, 90, 127, 120, 110, 70, 50, 30}, {9, 14, 14, 14}, 0},
+    {{"DARK ENS", "DARK ENS", "DARK ENS"}, E_ENSEMBLE, {127, 100, 20, 100, 64, 35, 0, 15}, {11, 14, 15, 14}, 0},
+    {{"PULSE STR", "PULSE STR", "PULSE STR"}, E_ENSEMBLE, {50, 127, 60, 90, 90, 50, 110, 10}, {4, 14, 14, 9}, 0},
+    {{"OMNI STR", "OMNI STR", "OMNI STR"}, E_ENSEMBLE, {60, 127, 90, 110, 96, 55, 10, 15}, {5, 14, 14, 11}, 0},
+    {{"SLOW STR", "SLOW STR", "SLOW STR"}, E_ENSEMBLE, {40, 127, 60, 100, 84, 40, 0, 10}, {14, 14, 15, 15}, 0},
+    {{"STR STAB", "STR STAB", "STR STAB"}, E_ENSEMBLE, {50, 127, 80, 90, 100, 60, 0, 10}, {0, 11, 7, 5}, 20},
+    {{"CHOIR STR", "CHOIR STR", "CHOIR STR"}, E_ENSEMBLE, {20, 127, 90, 127, 80, 30, 60, 30}, {9, 14, 14, 13}, 0},
+    {{"BRIGHT STR", "BRIGHT STR", "BRIGHT STR"}, E_ENSEMBLE, {0, 127, 127, 100, 112, 60, 0, 20}, {4, 14, 14, 9}, 0},
+    {{"LOW STR", "LOW STR", "LOW STR"}, E_ENSEMBLE, {127, 60, 0, 90, 70, 40, 10, 10}, {7, 14, 14, 11}, 0},
+    {{"80S STR", "80S STR", "80S STR"}, E_ENSEMBLE, {40, 127, 60, 60, 96, 80, 40, 10}, {4, 14, 14, 9}, 0},
+    {{"TAPE STR", "TAPE STR", "TAPE STR"}, E_ENSEMBLE, {60, 127, 50, 127, 80, 20, 0, 10}, {7, 14, 14, 11}, 0},
+    /* ((Gabare 0.13) from Clipper 1.3.1 (3dSam): VPS, its sounds; the envelope on KAWA's scale */
+    {{"VPS LEAD", "VPS LEAD", "VPS LEAD"}, E_VPS, {40, 40, 0, 0, 112, 10, 0, 0}, {0, 11, 13, 4}, 0},
+    {{"FORMANT PAD", "FORMANT PAD", "FORMANT PAD"}, E_VPS, {70, 56, 16, 80, 100, 10, 30, 0}, {9, 14, 14, 13}, 0},
+    {{"VPS BASS", "VPS BASS", "VPS BASS"}, E_VPS, {20, 24, 30, 0, 80, 30, 0, 90}, {0, 9, 11, 3}, 10},
+    {{"SYNC SWEEP", "SYNC SWEEP", "SYNC SWEEP"}, E_VPS, {50, 64, 40, 0, 120, 0, 0, 0}, {0, 13, 12, 4}, 0},
+    {{"VOX PLUCK", "VOX PLUCK", "VOX PLUCK"}, E_VPS, {80, 72, 30, 60, 110, 20, 10, 0}, {0, 10, 3, 6}, 0},
+    {{"HOLLOW KEYS", "HOLLOW KEYS", "HOLLOW KEYS"}, E_VPS, {36, 26, 10, 100, 104, 10, 5, 40}, {0, 11, 8, 5}, 0},
+    {{"DIGI BRASS", "DIGI BRASS", "DIGI BRASS"}, E_VPS, {60, 40, 40, 50, 105, 15, 20, 30}, {1, 11, 12, 4}, 10},
+    {{"VPS BELL", "VPS BELL", "VPS BELL"}, E_VPS, {90, 100, 0, 90, 127, 0, 80, 0}, {0, 13, 0, 13}, 0},
+    {{"WOBBLE VPS", "WOBBLE VPS", "WOBBLE VPS"}, E_VPS, {30, 48, 0, 0, 90, 30, 0, 80}, {0, 11, 13, 3}, 0},
+    {{"VPS CHOIR", "VPS CHOIR", "VPS CHOIR"}, E_VPS, {64, 80, 10, 100, 96, 10, 40, 0}, {11, 14, 14, 14}, 0},
+    /* ((Gabare 0.13) from Clipper 1.3.1 (3dSam): MACRO, its sounds; the envelope on KAWA's scale */
+    {{"CHORD STAB", "CHORD STAB", "CHORD STAB"}, E_MACRO, {0, 50, 20, 20, 100, 10, 60, 90}, {0, 13, 12, 4}, 0},
+    {{"MAJ7 KEYS", "MAJ7 KEYS", "MAJ7 KEYS"}, E_MACRO, {0, 105, 50, 60, 96, 10, 70, 70}, {0, 13, 12, 5}, 0},
+    {{"M9 PAD", "M9 PAD", "M9 PAD"}, E_MACRO, {0, 64, 70, 30, 84, 10, 0, 0}, {11, 14, 14, 13}, 0},
+    {{"SWARM", "SWARM", "SWARM"}, E_MACRO, {1, 70, 80, 0, 110, 10, 0, 0}, {4, 14, 14, 11}, 0},
+    {{"SWARM SUB", "SWARM SUB", "SWARM SUB"}, E_MACRO, {1, 30, 40, 90, 90, 20, 0, 0}, {1, 13, 14, 5}, 0},
+    {{"ADDITIVE", "ADDITIVE", "ADDITIVE"}, E_MACRO, {2, 30, 40, 64, 127, 0, 0, 0}, {1, 13, 13, 7}, 0},
+    {{"HARMONIUM", "HARMONIUM", "HARMONIUM"}, E_MACRO, {2, 10, 80, 30, 127, 0, 0, 0}, {2, 13, 14, 4}, 0},
+    {{"BELL TONE", "BELL TONE", "BELL TONE"}, E_MACRO, {2, 100, 10, 100, 127, 0, 70, 127}, {0, 15, 0, 14}, 0},
+    {{"PING", "PING", "PING"}, E_MACRO, {0, 0, 0, 0, 110, 30, 40, 127}, {0, 13, 0, 7}, 0},
+    {{"YEAH", "YEAH", "YEAH"}, E_MACRO, {3, 80, 64, 90, 127, 0, 0, 0}, {1, 13, 13, 4}, 0},
+    {{"WOW BASS 2", "WOW BASS 2", "WOW BASS 2"}, E_MACRO, {3, 66, 40, 100, 127, 0, 0, 0}, {0, 13, 13, 3}, 0},
+    {{"VOWELS", "VOWELS", "VOWELS"}, E_MACRO, {3, 100, 70, 30, 127, 0, 0, 0}, {2, 13, 14, 7}, 0},
+    {{"HOUSE CHRD", "HOUSE CHRD", "HOUSE CHRD"}, E_MACRO, {0, 52, 30, 30, 90, 20, 50, 60}, {0, 13, 12, 4}, 0},
+    {{"SUS PAD", "SUS PAD", "SUS PAD"}, E_MACRO, {0, 28, 60, 10, 90, 10, 0, 0}, {11, 14, 14, 13}, 0},
+    {{"6/9 KEYS", "6/9 KEYS", "6/9 KEYS"}, E_MACRO, {0, 87, 40, 40, 100, 10, 60, 60}, {0, 13, 12, 5}, 0},
+    {{"POWER CHRD", "POWER CHRD", "POWER CHRD"}, E_MACRO, {0, 16, 0, 100, 90, 20, 0, 0}, {0, 11, 13, 4}, 0},
+    {{"M11 PAD", "M11 PAD", "M11 PAD"}, E_MACRO, {0, 75, 80, 20, 84, 10, 0, 0}, {11, 14, 14, 13}, 0},
+    {{"SWARM PAD", "SWARM PAD", "SWARM PAD"}, E_MACRO, {1, 90, 100, 20, 100, 10, 0, 0}, {13, 14, 14, 14}, 0},
+    {{"SWARM LEAD", "SWARM LEAD", "SWARM LEAD"}, E_MACRO, {1, 30, 30, 0, 110, 20, 0, 0}, {1, 11, 13, 4}, 0},
+    {{"ORGAN ADD", "ORGAN ADD", "ORGAN ADD"}, E_MACRO, {2, 20, 60, 50, 127, 0, 0, 0}, {0, 8, 15, 3}, 0},
+    {{"ADD BELL", "ADD BELL", "ADD BELL"}, E_MACRO, {2, 80, 20, 90, 127, 0, 60, 127}, {0, 15, 0, 14}, 0},
+    {{"TALK BASS", "TALK BASS", "TALK BASS"}, E_MACRO, {3, 40, 50, 100, 127, 0, 0, 0}, {0, 13, 13, 3}, 0},
+    {{"MAMA", "MAMA", "MAMA"}, E_MACRO, {3, 120, 64, 100, 127, 0, 0, 0}, {1, 13, 13, 4}, 0},
+    {{"OI LEAD", "OI LEAD", "OI LEAD"}, E_MACRO, {3, 24, 70, 90, 127, 0, 0, 0}, {1, 13, 13, 4}, 0},
 };
 #define KIT_DEMO 6                              /* the demo's kit (its first knob): SNES */
 #define NPRESET ((uint16_t)(sizeof(PRESETS) / sizeof(PRESETS[0])))   /* ((Gabare 0.12) past 255: a song keeps a rank (kawa_edit.c) */

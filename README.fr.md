@@ -13,7 +13,7 @@ banques DX7 sur la piste FM. Depuis la 0.9, Gabare n'a plus le moteur SAMPLE de 
 Tout ce que dit le manuel de KAWA vaut pour Gabare. Cette première partie dit ce que Gabare change, [en bref](#gabare-par-rapport-à-kawa) puis en
 détail ; la suite est le texte de KAWA.
 
-> **État : 0.12, bêta.** La 0.1 à la 0.8 ont été essayées sur un vrai FM-1 (le son ANALOG mesuré contre le
+> **État : 0.13, bêta.** La 0.1 à la 0.8 ont été essayées sur un vrai FM-1 (le son ANALOG mesuré contre le
 > simulateur, la charge de PHYS mesurée). CORDE, ADD, l'arpégiateur et les banques DX7 (0.3) passent les tests de KAWA
 > et le simulateur, pas encore tous l'essai sur le FM-1. La 0.4 relit la banque DX7 par USB, la 0.5 ajoute les 128
 > voix d'origine du FM-1 sur la piste FM, la 0.6 l'effet ACC (des accords sur une piste ; sa charge sur le FM-1 reste
@@ -24,7 +24,8 @@ détail ; la suite est le texte de KAWA.
 > piste d'un motif peut jouer la colonne d'un autre motif, et chaque motif a ses pistes muettes. La 0.12 montre la
 > **mise à jour à l'écran** (l'étape, une barre, « NE DÉBRANCHE PAS ») au lieu d'un écran noir, passe à **7 emplacements
 > de sauvegarde**, ajoute **55 sons d'usine** pris à SLOOP et à JIANT (241 en tout), prend deux corrections de clics de
-> Skiff 2.7 (ANALOG, TRIO) et nomme ses sources au démarrage. Un firmware non officiel s'installe à tes risques ; le firmware de M-VAVE se remet
+> Skiff 2.7 (ANALOG, TRIO) et nomme ses sources au démarrage. La 0.13 prend cinq moteurs à **Clipper** (ACID, JUNO,
+> ENSEMBLE, VPS, MACRO) et leurs 83 sons d'usine (324 en tout). Un firmware non officiel s'installe à tes risques ; le firmware de M-VAVE se remet
 > avec M-UPGRADE (voir [Revenir au firmware officiel](#revenir-au-firmware-officiel)).
 
 | | | |
@@ -42,11 +43,11 @@ dans [Ce que Gabare ajoute](#ce-que-gabare-ajoute).
 
 | | KAWA 0.10 | Gabare | Depuis |
 | --- | --- | --- | --- |
-| Moteurs | 6 : CARRÉ, ONDE, BRUIT, FM, KIT, SAMPLE | 15 : CARRÉ, ONDE, FM, KIT de KAWA ; ANALOG, PHASE, LOFI, VOIX, TRIO, ORGUE, PHYS (Skiff) ; CORDE, ADD (JIANT) ; **NOISE** (« BRUIT » à l'écran) et **FM4** (SLOOP), avec 241 sons d'usine (dont 55 de SLOOP et de JIANT, 0.12) ; la page SON dessine le moteur et ses 8 réglages | 0.1 (CORDE, ADD : 0.3 ; NOISE, FM4 : 0.9) |
+| Moteurs | 6 : CARRÉ, ONDE, BRUIT, FM, KIT, SAMPLE | 20 : CARRÉ, ONDE, FM, KIT de KAWA ; ANALOG, PHASE, LOFI, VOIX, TRIO, ORGUE, PHYS (Skiff) ; CORDE, ADD (JIANT) ; **NOISE** (« BRUIT » à l'écran) et **FM4** (SLOOP) ; **ACID**, **JUNO**, **ENSEMBLE**, **VPS**, **MACRO** (Clipper), avec 324 sons d'usine (dont 55 de SLOOP et de JIANT, 0.12, et 83 de Clipper, 0.13) ; la page SON dessine le moteur et ses 8 réglages | 0.1 (CORDE, ADD : 0.3 ; NOISE, FM4 : 0.9 ; Clipper : 0.13) |
 | SAMPLE | le moteur SAMPLE, ses 6 breaks, 4 emplacements de samples à soi, l'édition du sample et ses tranches | **retiré** (0.9) : ~200 Ko de moins ; un ancien morceau ouvre ses pistes SAMPLE sur le kit PERCUS et son BRUIT sur NOISE | 0.9 |
 | Sauvegardes | 4 emplacements, dont AUTO, puis la place de 4 samples | **8 emplacements** : AUTO et 1 à 7 (touches blanches 1 à 7), dans la place des samples de KAWA, libre depuis la 0.9 | 0.12 |
 | Mise à jour | écran noir pendant l'écriture | un **écran de progression** : l'étape (en français et en anglais), une barre, « NE DÉBRANCHE PAS » ; de même pour un morceau reçu de Fm1Studio (« RÉCEPTION DU MORCEAU ») | 0.12 |
-| Charge | la FM sur une piste | la FM sur une piste, **PHYS sur quatre au plus** | 0.2 |
+| Charge | la FM sur une piste | la FM sur une piste, **PHYS, ACID et JUNO sur quatre au plus** (ensemble) | 0.2 (ACID, JUNO : 0.13) |
 | Arpège | l'effet de case ARP | en plus, un **arpégiateur au clavier** : la page ARPÈGE (**SCL** : GAMME → ARPÈGE → ARPÈGE 2 → MAGIE), qui s'écrit en REC ; ses **15 modes** (ceux de SLOOP, 0.9), son swing, sa chance, la tenue du clavier | 0.3 |
 | Effet d'une piste | AUCUN, FILT BAS, FILT HAU, PASS BND, DISTO, ECRASE, DECIME, ANNEAU, TREMOLO, WAH | en plus les **INSERT** de SLOOP : DOUCE, DURE, PLIE, FUZZ, PHASER, FLANGER, CHORUS (sur l'effet master aussi) | 0.9 |
 | MIDI en entrée | l'horloge ; les notes sur la piste du curseur, par USB | en plus la **prise MIDI IN** du FM-1, les **canaux 1 à 6 sur les pistes 1 à 6** (OPTIONS), les CC (volume, pano, effet, enveloppe, envois, glissé, sustain), Program Change, pitch bend | 0.9 |
@@ -57,10 +58,10 @@ dans [Ce que Gabare ajoute](#ce-que-gabare-ajoute).
 | MODE PC | — | le FM-1 en **clavier MIDI** pour Fm1Studio : PROJETS → **MODE PC** ; ses touches, boutons et encodeurs partent par USB, Gabare se tait ; **HOME tenu 2 s** pour revenir | 0.9 |
 | Processeur | un cœur | les **deux cœurs** : le second rend une partie des pistes à chaque instant, le son reste le même à l'octet près ; OPTIONS montre « 2 CŒURS », **ARP + PRESETS** y passe à un seul. Un FM-1 dont le second cœur lit mal la mémoire repasse seul à un cœur et le dit | 0.10 |
 | Scènes | chaque motif a ses colonnes ; une piste muette l'est dans tout le morceau | une piste d'un motif peut **jouer la colonne d'un autre motif** (page PISTES, curseur sur la piste : **ARP + PRESETS**, jusqu'à revenir à « SA COLONNE ») ; la changer la change dans tous les motifs qui la jouent. L'en-tête de la piste montre ∞ et le motif d'origine en or, ∞ seul sur le motif qui la prête. Le **muet** (MIX, touches noires) vaut pour le motif affiché ; en lecture, chaque motif joue avec ses muets | 0.11 |
-| Accords | une note par piste | l'effet de case **ACC** : jusqu'à 4 notes ensemble, sur CARRÉ, ONDE, FM, ANALOG, PHASE, LOFI, TRIO | 0.6 |
+| Accords | une note par piste | l'effet de case **ACC** : jusqu'à 4 notes ensemble, sur CARRÉ, ONDE, FM, FM4, ANALOG, PHASE, LOFI, TRIO | 0.6 |
 | Piste FM (**SON FM**) | les 12 sons FM de KAWA | en plus les **128 voix d'origine du FM-1** (0.5) et les 32 voix d'une **banque DX7** envoyée (0.3), gardée dans la flash | 0.3 |
 | Morceau par USB | — | relu par l'ordinateur (0.7), reçu de l'ordinateur à la place de celui en mémoire (0.8) | 0.7 |
-| Démarrage | KAWA | GABARE et ses sources : KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Melodee, et LOOM-8 pour l'idée des scènes | 0.1 (sources : 0.12) |
+| Démarrage | KAWA | GABARE et ses sources : KAWA, Dinghy, Felucca, Skiff, JIANT, SLOOP, Clipper, Melodee, et LOOM-8 pour l'idée des scènes | 0.1 (sources : 0.12 ; Clipper : 0.13) |
 | Paquet | `kawa-X.Y.fwsc`, identité `FM-1_957` | `gabare-X.Y.fwsc`, identité `FM-1_947` | 0.1 |
 | Puce flash | les deux du FM-1 (depuis KAWA 0.8) : la Puya P25Q80 des premiers, l'UC25HQ80 de ceux vendus depuis fin 2026 ; une autre : rien n'est écrit, ni sauvegarde ni mise à jour | de même, et sur une puce inconnue l'envoi de banque DX7 est refusé aussi | 0.9 |
 
@@ -111,11 +112,13 @@ décrites en tête de `source/firmware/src/kawa_sysex.c`.
 
 ## Ce que Gabare ajoute
 
-### Quinze moteurs
+### Vingt moteurs
 
 Chaque piste choisit son moteur sur la page SON (EDIT) : **ARP tenu + PRESETS** passe d'un moteur à l'autre (sur le
-premier son d'usine du moteur), **PRESETS** seul parcourt ses sons d'usine. La bande des moteurs en montre sept à la
-fois, autour du moteur choisi.
+premier son d'usine du moteur), **PRESETS** seul parcourt ses sons d'usine, puis ceux du moteur suivant, dans le même
+ordre que la bande des moteurs (depuis la 0.13 ; avant, dans l'ordre des moteurs de Gabare). La bande en montre sept à la
+fois, autour du moteur choisi. Un moteur que la piste ne peut pas prendre (FM quand une autre piste l'a) est sauté, et
+l'écran dit pourquoi.
 
 | Moteur | D'où | Le son | Sons d'usine |
 | --- | --- | --- | --- |
@@ -131,15 +134,23 @@ fois, autour du moteur choisi.
 | ADD | JIANT | additif : neuf partiels (harmoniques, impairs, cloche, barre, membrane…) | 16 |
 | BRUIT (NOISE) | SLOOP | bruit analogique, crépitements, registre à décalage façon console, mode métallique accordé ; sa couleur (du blanc au brun), un filtre résonant, une dérive, un écrasement | 17 : les 6 du BRUIT de KAWA (CHARLEY, CAISSE, METAL…) refaits, et WIND, RAIN, OCEAN, VINYL, HISS, RISER… |
 | FM4 (DIGITAL) | SLOOP | FM à 4 opérateurs : 8 algorithmes, les rapports des opérateurs 2 à 4, l'indice, son déclin, la réinjection | 22 : RHODES, WURLI, CLAV, MARIMBA, GLOCKEN, FM BASS… |
+| ACID | Clipper | basse 303 : scie ou carré, ladder 4 pôles, enveloppe du filtre, **accent** (une note au volume F) et **glissé** (l'effet GLIDE sur une note qui sonne : le filtre continue) | 16 |
+| JUNO | Clipper | à la Juno-6/60/106 : DCO scie, impulsion ou les deux, PWM, sub, passe-haut, ladder, et son **chorus** I, II, I+II (en mono : le milieu, sans la largeur stéréo) | 17 |
+| ENSEMBLE | Clipper (son STRINGS) | machine à cordes : 16', 8', 4' et son ensemble | 16 |
+| VPS | Clipper | phase vectorielle : du CZ aux voyelles | 10 |
+| MACRO | Clipper | quatre modèles : ACCORD, ESSAIM, ADDITIF, PAROLE, et une porte passe-bas | 24 |
 
-- Les **8 boutons** d'un moteur de Skiff, de JIANT ou de SLOOP sont ses réglages à lui, sur SON 1 et SON 2 (K1 à K4), sous
+- Les **8 boutons** d'un moteur de Skiff, de JIANT, de SLOOP ou de Clipper sont ses réglages à lui, sur SON 1 et SON 2 (K1 à K4), sous
   leur nom d'origine. La page SON dessine le moteur : son nom et ses 8 réglages en barres.
 - Tout le reste de KAWA s'applique autour d'eux : la note, le glissé, l'arpège, la table et le LFO font la hauteur ;
   l'enveloppe, le volume, les effets et les envois suivent. **ENV>EFF** ouvre aussi le filtre du moteur.
 - Une note à la fois par piste, comme dans KAWA.
 - **FM** se joue sur une piste (la règle de KAWA) et **PHYS sur quatre au plus** : sur le FM-1, trois pistes PHYS
-  prennent 68 % du temps de calcul. Au-delà, PHYS est grisé dans la bande et l'écran dit « PHYS : 4 PISTES MAX ».
-  Les autres moteurs vont sur les six pistes (CORDE et ADD coûtent comme ANALOG, BRUIT et FM4 moins).
+  prennent 68 % du temps de calcul. ACID et JUNO (0.13) coûtent presque autant (mesuré sur l'ordinateur : 2 et 2,4
+  fois ANALOG, PHYS 2,4) : PHYS, ACID et JUNO se partagent ces quatre pistes. Au-delà, ils sont grisés dans la bande
+  et l'écran dit « PHYS ACID JUNO : 4 MAX ». Les autres moteurs vont sur les six pistes (CORDE et ADD coûtent comme
+  ANALOG, BRUIT et FM4 moins, ENSEMBLE, VPS et MACRO entre 1,3 et 1,6 fois ANALOG).
+- Les cinq moteurs de Clipper ne jouent pas l'effet ACC : la note seule (MACRO a ses propres accords, modèle ACCORD).
 - **Un morceau d'avant la 0.9** s'ouvre sans surprise : une piste SAMPLE devient le kit PERCUS (ses tranches 1 à 16
   jouent ses 16 coups), une piste du BRUIT de KAWA devient NOISE (CHARLEY, ou METAL pour le bruit métallique), son
   enveloppe gardée. L'outil magique HACHOIR mélange maintenant les temps d'un motif, sur les pistes de batterie.
@@ -267,7 +278,7 @@ notes et effets des pistes 1 à 6, sons de Gabare ; les tables, l'effet master e
 
 ### Le reste
 
-- L'écran de démarrage dit GABARE, puis ses sources (0.12) : le projet en or, son auteur à côté.
+- L'écran de démarrage dit GABARE, puis ses sources (0.12, Clipper en 0.13) : le projet en or, son auteur à côté.
 - L'identité du paquet est `FM-1_947` (celle de KAWA : `FM-1_957`).
 - Les projets, les samples et les réglages de KAWA se lisent tels quels.
 
@@ -283,7 +294,10 @@ vient de felucca-bsp (`fm1_cpu1.h`, MPL-2.0 : Kerem Kilic depuis [Melodee](https
 Vestal, Leo Kuroshita) ; son partage des pistes suit Felucca 1.8.1. ANALOG et TRIO ont deux corrections de Skiff 2.7
 (0.12). 55 sons d'usine (0.12) viennent de [SLOOP](https://github.com/isod89/sloop-fm1) (isod89) et de JIANT : leurs
 réglages, l'enveloppe ramenée à l'échelle de KAWA, gardés après un rendu de contrôle contre l'original. L'idée des
-scènes vient de LOOM-8 ; aucun code n'en vient. Les détails sont dans [LICENSING.md](LICENSING.md).
+scènes vient de LOOM-8 ; aucun code n'en vient. ACID, JUNO, ENSEMBLE, VPS et MACRO (0.13) sont ceux de
+[Clipper](https://github.com/isod89/clipper-fm1) 1.3.1 (3dSam), avec leurs 83 sons d'usine et les aides de leur
+`dsp.c` (`skiff/cl_dsp.c` : la ladder, d'après Zavalishin) ; leur rendu n'est pas changé, le chorus de JUNO est mis
+en mono. Les détails sont dans [LICENSING.md](LICENSING.md).
 
 ---
 

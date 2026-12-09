@@ -55,8 +55,10 @@ static int fm_free(uint32_t t)                  /* track t may play FM: no other
     return f == NTRK || f == t;
 }
 /* (Gabare) track t may play engine e: FM on one track (KAWA's rule), PHYS on PHYS_MAX tracks at most (measured on the
- * FM-1: three PHYS tracks take ~68 % of the audio time; six would not fit), the others anywhere */
+ * FM-1: three PHYS tracks take ~68 % of the audio time; six would not fit), the others anywhere; ((0.13) ACID and JUNO
+ * cost a PHYS voice's (on the host: 2.0 and 2.4 x ANALOG's, PHYS 2.4): the three together on PHYS_MAX tracks) */
 #define PHYS_MAX 4u
+#define E_HEAVY(e) ((e) == E_PHYS || (e) == E_ACID || (e) == E_JUNO)
 static int eng_free(uint32_t t, uint32_t e)
 {
     uint32_t k, n = 0;
@@ -64,16 +66,16 @@ static int eng_free(uint32_t t, uint32_t e)
         return 0;
     if (e == E_FM)
         return fm_free(t);
-    if (e != E_PHYS)
+    if (!E_HEAVY(e))
         return 1;
     for (k = 0; k < NTRK; k++)
-        n += k != t && prj.snd[k].engine == E_PHYS;
+        n += k != t && E_HEAVY(prj.snd[k].engine);
     return n < PHYS_MAX;
 }
 static const char *eng_refusal(uint32_t e)      /* what the screen says when it refuses */
 {
     return e == E_FM ? TR("FM: UNE SEULE PISTE", "FM: ONE TRACK ONLY", "FM: UNA SOLA PISTA")
-                     : TR("PHYS: 4 PISTES MAX", "PHYS: 4 TRACKS MAX", "PHYS: 4 PISTAS MAX");
+                     : TR("PHYS ACID JUNO: 4 MAX", "PHYS ACID JUNO: 4 MAX", "PHYS ACID JUNO: 4 MAX");
 }
 
 static void sound_mix_default(uint32_t t)
@@ -106,6 +108,13 @@ static uint32_t preset_at(uint32_t e, uint32_t r)   /* the engine's r-th factory
             if (first == NPRESET) first = k;
         }
     return first < NPRESET ? first : 0u;
+}
+static uint32_t preset_count(uint32_t e)       /* ((0.13) how many factory sounds an engine has */
+{
+    uint32_t k, n = 0;
+    for (k = 0; k < NPRESET; k++)
+        n += PRESETS[k].engine == e;
+    return n;
 }
 static uint32_t preset_rank(uint32_t k)        /* its rank among its engine's */
 {
@@ -237,6 +246,7 @@ static uint32_t lane_base(uint32_t t)
 {
     switch (prj.snd[t].engine) {
     case E_WAVE: return 45u;                    /* A2: the bass */
+    case E_ACID: return 45u;                    /* ((0.13) the 303's bass line) */
     case E_NOISE: return 96u;
     case E_FM: return 64u;
     case E_KIT: return 1u;

@@ -25,6 +25,7 @@ static const scen_t SCENES[] = {
     {"skiff: PHASE LOFI VOICE TRIO WHEEL STRING", {E_PHASE, E_LOFI, E_VOICE, E_TRIO, E_WHEEL, E_STRING}, 0},
     {"heavy: PHYS x4 ADD NOISE", {E_PHYS, E_PHYS, E_PHYS, E_PHYS, E_ADD, E_NOISE}, 0},
     {"twins: PHASE x3 VOICE x3", {E_PHASE, E_VOICE, E_PHASE, E_VOICE, E_PHASE, E_VOICE}, 0},
+    {"clipper: ACID JUNO ENSEMBLE VPS MACRO x2", {E_ACID, E_JUNO, E_ENSEMBLE, E_VPS, E_MACRO, E_MACRO}, 0},   /* (Gabare 0.13) */
     {"the demo song, sequenced", {0}, 1},
 };
 

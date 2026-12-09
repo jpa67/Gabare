@@ -143,16 +143,19 @@ footer a, .card a { color: var(--river); }
 </section>
 
 <section class="card new">
-  <h2>Les 15 moteurs <small>GABARE</small></h2>
+  <h2>Les 20 moteurs <small>GABARE</small></h2>
   <table>
     <tr><td>KAWA</td><td>CARRÉ, ONDE, FM, KIT</td></tr>
     <tr><td>Skiff</td><td>ANALOG, PHASE, LOFI, VOIX, TRIO, ORGUE, PHYS</td></tr>
     <tr><td>JIANT</td><td>CORDE, ADD</td></tr>
     <tr><td>SLOOP</td><td>BRUIT (NOISE), FM4</td></tr>
+    <tr><td>Clipper</td><td>ACID, JUNO, ENSEMBLE, VPS, MACRO</td></tr>
   </table>
   <ul>
-    <li><b>FM : une seule piste</b> à la fois (« FM : UNE SEULE PISTE »).</li>
-    <li><b>PHYS : quatre pistes au plus</b> (« PHYS : 4 PISTES MAX »).</li>
+    <li><b>FM : une seule piste</b> à la fois (« FM : UNE SEULE PISTE ») : sur les autres, PRESETS saute ses sons.</li>
+    <li><b>PRESETS</b> passe les sons moteur après moteur, dans l'ordre de la bande ; <b>ARP + PRESETS</b> saute au moteur suivant, dans le même ordre (0.13).</li>
+    <li><b>PHYS, ACID et JUNO : quatre pistes au plus</b>, à eux trois (« PHYS ACID JUNO : 4 MAX »).</li>
+    <li><b>ACID</b> : une note au volume F fait l'accent, l'effet GLIDE sur une note qui sonne la fait glisser. <b>JUNO</b> : le réglage CHORUS (I, II, I+II).</li>
     <li>Leurs 8 réglages sont sur SON 1 et SON 2 ; l'enveloppe, les effets et les envois de KAWA s'appliquent autour.</li>
   </ul>
 </section>
@@ -244,7 +247,7 @@ footer a, .card a { color: var(--river); }
   <ul>
     <li>Sur une case : <span class="k k3">K3</span> un cran à gauche de « --- » : <b>ACC</b> (icône ∞) ; <span class="k k4">K4</span> l'accord.</li>
     <li>Jusqu'à 4 notes ensemble, qui partagent l'enveloppe et les effets de la piste ; l'accord tient jusqu'à la note suivante.</li>
-    <li>Sur CARRÉ, ONDE, FM, ANALOG, PHASE, LOFI, TRIO ; les autres moteurs jouent la note seule.</li>
+    <li>Sur CARRÉ, ONDE, FM, FM4, ANALOG, PHASE, LOFI, TRIO ; les autres moteurs jouent la note seule.</li>
     <li>Chaque note de plus coûte presque une piste : quand le FM-1 sature, elles partent en premier.</li>
   </ul>
   <p class="note">Les 14 accords (ARP et ACC) : MAJ, MIN, OCT, 5TE, SUS, 7, MA7, MI7, DIM, AUG, 2OC, AD9, TRI, BAS.</p>

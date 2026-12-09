@@ -78,7 +78,10 @@ static int32_t sat(int32_t x)                   /* a soft knee from 16384, flat 
     return x;
 }
 
-static int32_t crush_mask(int32_t c) { return c > 0 ? ~((1 << (2 * c)) - 1) : -1; }
+static int32_t crush_mask(int32_t c)            /* ((0.13) 7 at most: a Skiff engine's note still sounding when its track turns */
+{                                               /* PULSE (a new song) holds its knob 5 there, up to 127) */
+    return c > 0 ? ~((1 << (2 * (c < 7 ? c : 7))) - 1) : -1;
+}
 
 /* what the live layer tells the voices (kawa_fx.c sets it once per block) */
 static int32_t lv_transpose;                    /* semitones: OCTAVE +1 / -1 */

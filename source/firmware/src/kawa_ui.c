@@ -939,9 +939,9 @@ static void draw_sound(void)
     if (g_vis(40, 102)) {
         g_rect(0, 40, 240, 104, C_BG);           /* (to the cards at 144: no row left unpainted) */
         if (sp == SP_SON1) {                    /* the engines: the factory sound's (PRESETS), or ARP + PRESETS (FM: one track only) */
-            static const char *const E3[LANG_N][E_N] = {{"CAR", "OND", "-", "FM", "KIT", "-", "ANA", "PHA", "LOF", "VOI", "TRI", "ORG", "PHY", "COR", "ADD", "BRU", "FM4"},
-                                                         {"PUL", "WAV", "-", "FM", "KIT", "-", "ANA", "PHA", "LOF", "VOI", "TRI", "WHE", "PHY", "STR", "ADD", "NOI", "FM4"},
-                                                         {"PUL", "OND", "-", "FM", "KIT", "-", "ANA", "FAS", "LOF", "VOZ", "TRI", "ORG", "FIS", "CUE", "ADD", "RUI", "FM4"}};
+            static const char *const E3[LANG_N][E_N] = {{"CAR", "OND", "-", "FM", "KIT", "-", "ANA", "PHA", "LOF", "VOI", "TRI", "ORG", "PHY", "COR", "ADD", "BRU", "FM4", "ACI", "JUN", "ENS", "VPS", "MAC"},
+                                                         {"PUL", "WAV", "-", "FM", "KIT", "-", "ANA", "PHA", "LOF", "VOI", "TRI", "WHE", "PHY", "STR", "ADD", "NOI", "FM4", "ACI", "JUN", "ENS", "VPS", "MAC"},
+                                                         {"PUL", "OND", "-", "FM", "KIT", "-", "ANA", "FAS", "LOF", "VOZ", "TRI", "ORG", "FIS", "CUE", "ADD", "RUI", "FM4", "ACI", "JUN", "ENS", "VPS", "MAC"}};
             /* (Fm1Studio) more engines than fit: seven at a time around this one, a mark where others are; ((0.9) in
              * ENG_ORDER) */
             const uint32_t pe = eng_pos(e), shown = ENG_NORDER < 7u ? ENG_NORDER : 7u,
@@ -2172,7 +2172,8 @@ static const uint8_t BOOT_STAR[4][2] = {{40, 12}, {22, 50}, {204, 96}, {228, 106
  * the scenes' idea, no code */
 static const char *const BOOT_SRC[][2] = {
     {"KAWA", " by Omnipotard"}, {"Dinghy", " by zvenson"}, {"Felucca", " by Hugelton"}, {"Skiff", " by illuminus5"},
-    {"JIANT", " by Juan Jiant"}, {"SLOOP", " by isod89"}, {"Melodee", " by Kerem Kilic"}, {"LOOM-8", ": scenes"}};
+    {"JIANT", " by Juan Jiant"}, {"SLOOP", " by isod89"}, {"Clipper", " by 3dSam"}, {"Melodee", " by Kerem Kilic"},
+    {"LOOM-8", ": scenes"}};
 #define BOOT_NSRC ((uint32_t)(sizeof BOOT_SRC / sizeof BOOT_SRC[0]))
 static void g_text_sh(int32_t x, int32_t y, const char *s, uint16_t c, uint32_t mode)   /* with a shadow */
 {
@@ -2203,7 +2204,7 @@ static void draw_boot(void)
     g_text_sh(233 - g_text_w("Pocket Tracker"), 44, "Pocket Tracker", C_GOLD, T_BOLD);
     for (i = 0; i < BOOT_NSRC; i++) {           /* ((Gabare 0.12) where Gabare comes from: the project in gold, who made it */
         const char *n = BOOT_SRC[i][0], *w = i + 1u == BOOT_NSRC ? TR(BOOT_SRC[i][1], "'s scenes", ": escenas") : BOOT_SRC[i][1];
-        int32_t y = 60 + (int32_t)i * 16, x = 233 - g_text_w(n) - g_text_w(w);
+        int32_t y = 58 + (int32_t)i * 15, x = 233 - g_text_w(n) - g_text_w(w);   /* ((0.13) nine: 15 px apart) */
         g_text_sh(x, y, n, C_GOLD, 0);
         g_text_sh(x + g_text_w(n), y, w, C_TXT, 0);
     }
@@ -3272,12 +3273,25 @@ static void preset_turn(int32_t d)
         if (!eng_free(t, e)) { toast(eng_refusal(e)); return; }
         if (e == PRESETS[from % NPRESET].engine) return;
         k = preset_first(e);
-    } else {
-        uint32_t guard = NPRESET;
-        k = from % NPRESET;
-        do                                      /* the next factory sound (FM: only if no other track has it) */
-            k = (uint32_t)(((int32_t)k + (d > 0 ? 1 : -1) + (int32_t)NPRESET) % (int32_t)NPRESET);
-        while (--guard && !eng_free(t, PRESETS[k].engine));
+    } else {                                    /* the next factory sound: ((0.13) in the strip's order, ENG_ORDER, as ARP +
+                                                 * PRESETS goes: an engine's sounds, then the next engine's, round from the last
+                                                 * to the first; an engine the track may not play (FM: one track) is passed, and
+                                                 * the screen says why) */
+        uint32_t e = PRESETS[from % NPRESET].engine, r = preset_rank(from % NPRESET), skip = E_N, guard = ENG_NORDER;
+        int32_t p = (int32_t)eng_pos(e);
+        if (d > 0 && r + 1u < preset_count(e))
+            k = preset_at(e, r + 1u);
+        else if (d < 0 && r > 0u)
+            k = preset_at(e, r - 1u);
+        else {
+            do {
+                p = (p + (d > 0 ? 1 : -1) + (int32_t)ENG_NORDER) % (int32_t)ENG_NORDER;
+                e = ENG_ORDER[p];
+                if (skip == E_N && (!eng_free(t, e) || !preset_count(e))) skip = e;
+            } while (--guard && (!eng_free(t, e) || !preset_count(e)));
+            k = preset_at(e, d > 0 ? 0u : preset_count(e) - 1u);
+            if (skip != E_N && preset_count(skip)) toast(eng_refusal(skip));
+        }
     }
     if (!sound_is_preset(t)) {                  /* edited: only shown */
         if (!showing) toast(TR("OCT+: CHARGER", "OCT+: LOAD IT", "OCT+: CARGAR"));

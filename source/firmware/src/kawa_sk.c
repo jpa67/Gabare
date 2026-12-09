@@ -58,6 +58,12 @@ static uint32_t sk_rng(void)
 #include "skiff/eng_add.c"
 #include "skiff/eng_noise.c"                   /* (Gabare 0.9) SLOOP's NOISE and DIGITAL (Felucca's) */
 #include "skiff/eng_digital.c"
+#include "skiff/cl_dsp.c"                      /* (Gabare 0.13) Clipper's (3dSam): its ladder, saw and SVF, then its engines */
+#include "skiff/eng_acid.c"
+#include "skiff/eng_juno.c"
+#include "skiff/eng_ensemble.c"                /* (STRINGS: before MACRO, which plays its registers) */
+#include "skiff/eng_vps.c"
+#include "skiff/eng_macro.c"
 /* a track's engine memory: the biggest engine's (PHYS: one model slot, the only voice's). The engines with memory of
  * their own play v[0] only (no chord): one voice's */
 typedef union {
@@ -88,17 +94,20 @@ typedef union {
 
 /* ---- the bridge: KAWA's engine numbers from E_SK0 on are these, in this order */
 static const engine_t *const SK_ENGINES[] = {&ENG_ANALOG, &ENG_PHASE, &ENG_LOFI, &ENG_FORMANT, &ENG_TRIO, &ENG_WHEEL, &ENG_PHYS, &ENG_STRING, &ENG_ADD,
-                                             &ENG_NOISE, &ENG_DIGITAL};   /* ((Gabare 0.9) E_NOISE, E_DIGI) */
+                                             &ENG_NOISE, &ENG_DIGITAL,    /* ((Gabare 0.9) E_NOISE, E_DIGI) */
+                                             &ENG_ACID, &ENG_JUNO, &ENG_STRINGS, &ENG_VPS, &ENG_MACRO};   /* ((0.13) Clipper's) */
 #define SK_N ((uint32_t)NELEM(SK_ENGINES))
 typedef char sk_engines_listed[E_N - E_SK0 == SK_N ? 1 : -1];
 
 /* each engine's level (Q4): Skiff's 11/16; (Gabare) JIANT's STRING and ADD play ~12 and ~8 dB under them (measured on
  * their factory sounds), brought up to them */
-static const uint8_t SK_GAIN[] = {11, 11, 11, 11, 11, 11, 11, 33, 22, 11, 11};
+static const uint8_t SK_GAIN[] = {11, 11, 11, 11, 11, 11, 11, 33, 22, 11, 11,
+                                  11, 25, 16, 7, 11};   /* ((0.13) Clipper's: JUNO ~7 dB under, ENSEMBLE ~3, VPS ~4 over) */
 typedef char sk_gains_listed[NELEM(SK_GAIN) == SK_N ? 1 : -1];
 /* (Gabare) the engines that play an ACC chord (one voice a note): ANALOG, PHASE, LOFI, TRIO; not VOICE (too heavy), nor
  * the ones with memory of their own (WHEEL, PHYS, STRING, ADD) */
-static const uint8_t SK_CHORD[] = {1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1};   /* ((0.9) DIGITAL: yes; NOISE: no) */
+static const uint8_t SK_CHORD[] = {1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1,   /* ((0.9) DIGITAL: yes; NOISE: no) */
+                                   0, 0, 0, 0, 0};   /* ((0.13) Clipper's: no, a voice costs 1.3 .. 2.4 x ANALOG's (host) */
 typedef char sk_chords_listed[NELEM(SK_CHORD) == SK_N && CHORD_MAX <= NELEM(sk_trk[0].v) ? 1 : -1];
 static uint8_t sk_nv[NTRK];                     /* the voices the last note started */
 
@@ -161,6 +170,10 @@ static void sk_note_on(uint32_t t, uint32_t note, uint32_t vol, uint32_t nch, co
         v->stage = 1;
         v->age = ++sk_age;
         v->pitch16 = v->pitch_cur = n << 4;
+        if (!sounding && e >= E_ACID) {         /* ((0.13) Clipper's engines start from rest on a note after silence, */
+            v->env = v->env_out = 0;            /* as a fresh voice of Clipper's (their note_on asks the voice's envelope: */
+            v->ph[0] = v->ph[1] = v->ph[2] = 0; /* here KAWA's, after; MACRO's SPEECH keeps a filter in ph[2]) */
+        }
         if (sk_engine(e)->note_on)
             sk_engine(e)->note_on(k, v);
         if (sounding && !sk_engine(e)->sampled) {   /* (Gabare 0.12) a retrigger keeps the phases and the filter states */
@@ -227,6 +240,8 @@ static void sk_chunk(uint32_t t, int32_t *raw, int32_t pit, int32_t env, uint32_
         k->v[j].env_out = 32767;
         eng->render(k, &k->v[j], buf, SK_BLOCK, &m);
     }
+    if (eng == &ENG_JUNO)                       /* ((0.13) JUNO's CHOR on the track's block, its voices together) */
+        juno_chorus(k, buf, SK_BLOCK);
     g = (SK_GAIN[(prj.snd[t].engine - E_SK0) % SK_N] * CHORD_GAIN[nv - 1u]) >> 4;   /* (Q15) */
     for (i = 0; i < SK_BLOCK; i++)              /* a voice at full scale is 24000 in Skiff; KAWA's oscillators ~16000 */
         buf[i] = (int32_t)(((int64_t)buf[i] * g) >> 15);

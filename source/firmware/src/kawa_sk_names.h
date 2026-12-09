@@ -14,6 +14,7 @@
 #define SEMI_Q16 SK_SEMI_Q16
 #define SVF_G SK_SVF_G
 #define TANH_Q15 SK_TANH_Q15
+#define VA SK_VA
 #define WRAM SK_WRAM
 #pragma push_macro("FM6_AMS_C0")
 #undef FM6_AMS_C0
@@ -42,6 +43,7 @@
 #undef SEMI_Q16
 #undef SVF_G
 #undef TANH_Q15
+#undef VA
 #undef WRAM
 #undef FM6_AMS_C0
 #pragma pop_macro("FM6_AMS_C0")

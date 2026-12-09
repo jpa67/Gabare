@@ -182,6 +182,40 @@ int main(void)
     enc(ENC_PRESETS, 1);
     arp_held = 0;
     CHECK(ENG(0) != k, "3. ARP + PRESETS: the next engine");
+    {   /* (0.13) PRESETS alone goes through the engines in the strip's order (ENG_ORDER), as ARP + PRESETS does, every
+         * sound once and round to the first; FM is passed on a track while another plays it (the screen says so), and
+         * comes on the FM track itself */
+        uint32_t steps = NPRESET - preset_count(E_FM), j, back = 0, fm = 0, said = 0;
+        int32_t last = -1, ok = 1;
+        fresh();
+        prj.snd[1].engine = E_FM;
+        tap(BTN_EDIT);
+        sound_preset(0, preset_first(ENG_ORDER[0]));
+        toast_s[0] = 0;
+        for (j = 0; j < steps; j++) {
+            int32_t pos;
+            enc(ENC_PRESETS, 1);
+            pos = (int32_t)eng_pos(ENG(0));
+            if (j + 1u < steps && pos < last) back++;
+            fm += ENG(0) == E_FM;
+            if (ENG(0) == E_DIGI && last == (int32_t)eng_pos(E_NOISE)) said = strstr(toast_s, "FM") != 0;
+            last = pos;
+            ok &= sound_is_preset(0);
+        }
+        CHECK(!back && !fm && ok && snd_preset(0) == preset_first(ENG_ORDER[0]),
+              "3. PRESETS: the strip's order (%u back), no FM on track 1 (%u), round to the first in %u turns (%u)", back, fm,
+              steps, snd_preset(0));
+        CHECK(said, "3. PRESETS: passing FM, the screen says why");
+        enc(ENC_PRESETS, -1);
+        CHECK(ENG(0) == ENG_ORDER[ENG_NORDER - 1u] && prj.snd[0].preset == preset_count(ENG(0)) - 1u,
+              "3. PRESETS back from the first: the last engine's last sound");
+        fresh();
+        cur_trk = 1;
+        tap(BTN_EDIT);
+        sound_preset(1, preset_at(E_NOISE, preset_count(E_NOISE) - 1u));
+        enc(ENC_PRESETS, 1);
+        CHECK(ENG(1) == E_FM && prj.snd[1].preset == 0, "3. PRESETS on the FM track: from NOISE's last, FM's first (%u)", ENG(1));
+    }
 
     /* 4. ENV / MIX, FX, GLO: SELECT turns the pages */
     fresh();

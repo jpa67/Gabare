@@ -458,6 +458,84 @@ int main(void)
         CHECK(SONG_LOOP == 0u, "12. a loop past the chain's end is dropped (%u)", SONG_LOOP);
         printf("12. the chain's loop: patterns %s\n", got);
     }
+    /* 13. (Gabare 0.13) Clipper's five engines: each of their factory sounds sounds (not silent, not clipped); ACID's
+     * accent at the full volume (F) and its slide under a GLIDE (no new note_on: the filter envelope goes on); JUNO's
+     * CHOR; PHYS, ACID and JUNO on four tracks at most */
+    {
+        static const uint8_t NEW[5] = {E_ACID, E_JUNO, E_ENSEMBLE, E_VPS, E_MACRO};
+        uint32_t e, n = 0, quiet = 0, loud = 0, j;
+        int32_t pk, f0, f1;
+        for (e = 0; e < 5u; e++)
+            for (k = 0; k < NPRESET; k++) {
+                if (PRESETS[k].engine != NEW[e]) continue;
+                fresh();
+                ev_push(EV_KILL, 0, 0, 0, 0, 0);
+                prj.snd[0].engine = NEW[e];
+                sound_preset(0, k);
+                prj.snd[0].p[P_ECHO] = 0;
+                prj.snd[0].p[P_VERB] = 0;
+                ev_push(EV_ON, 0, 48, 12, 0, 0);
+                pk = 0;
+                for (i = 0; i < 60u; i++) {             /* ~350 ms */
+                    block();
+                    for (j = 0; j < 2u * BLK; j++) pk = out[j] > pk ? out[j] : -out[j] > pk ? -out[j] : pk;
+                }
+                if (pk < 300) { printf("  %s: silent (%d)\n", PRESETS[k].name[0], pk); quiet++; }
+                if (pk >= 32767) { printf("  %s: clipped (%d)\n", PRESETS[k].name[0], pk); loud++; }
+                n++;
+                ev_push(EV_KILL, 0, 0, 0, 0, 0);        /* (its voice ends on its own engine) */
+                block();
+            }
+        CHECK(n == 83u && !quiet && !loud, "13. Clipper's sounds: %u played, %u silent, %u clipped", n, quiet, loud);
+        fresh();
+        prj.snd[0].engine = E_ACID;
+        sound_preset(0, preset_at(E_ACID, 0));
+        ev_push(EV_ON, 0, 36, 14, 0, 0);
+        block();
+        CHECK(sk_trk[0].v[0].s[5] == 0, "13. ACID: a note at volume 14 is no accent (%d)", sk_trk[0].v[0].s[5]);
+        ev_push(EV_ON, 0, 36, 15, 0, 0);
+        block();
+        CHECK(sk_trk[0].v[0].s[5] > 10000, "13. ACID: a note at volume F is an accent (%d)", sk_trk[0].v[0].s[5]);
+        for (i = 0; i < 5u; i++) block();               /* (~30 ms: the filter envelope half way down) */
+        f0 = sk_trk[0].v[0].s[4];
+        ev_push(EV_ON, 0, 43, 12, FX_GLIDE, 6);
+        block();
+        f1 = sk_trk[0].v[0].s[4];
+        CHECK(f1 > 0 && f1 < f0 && f1 < 32000, "13. ACID: a GLIDE note slides, its filter envelope goes on (%d then %d)", f0, f1);
+        ev_push(EV_ON, 0, 43, 12, 0, 0);
+        block();
+        CHECK(sk_trk[0].v[0].s[4] > 28000, "13. ACID: a note without GLIDE starts it again (%d)", sk_trk[0].v[0].s[4]);
+        {
+            int64_t sum[2];
+            for (j = 0; j < 2u; j++) {
+                fresh();
+                prj.snd[0].engine = E_JUNO;
+                sound_preset(0, preset_at(E_JUNO, 1));        /* JUNO BRASS: CHOR OFF */
+                prj.snd[0].p[P_S7] = (int8_t)j;               /* OFF, then I */
+                prj.snd[0].p[P_ECHO] = 0;
+                prj.snd[0].p[P_VERB] = 0;
+                ev_push(EV_ON, 0, 48, 12, 0, 0);
+                sum[j] = 0;
+                for (i = 0; i < 40u; i++) {
+                    block();
+                    if (i == 39u) for (k = 0; k < 2u * BLK; k++) sum[j] += out[k] < 0 ? -out[k] : out[k];
+                }
+                CHECK(jc[0].mode == j, "13. JUNO: CHOR %u runs mode %u", j, jc[0].mode);
+            }
+            CHECK(sum[0] != sum[1], "13. JUNO: CHOR I changes the sound");
+        }
+        fresh();
+        prj.snd[0].engine = E_PHYS;
+        prj.snd[1].engine = E_ACID;
+        prj.snd[2].engine = E_JUNO;
+        prj.snd[3].engine = prj.snd[4].engine = prj.snd[5].engine = E_PULSE;
+        CHECK(eng_free(3, E_JUNO) && eng_free(3, E_PHYS), "13. a fourth heavy track is free");
+        prj.snd[3].engine = E_ACID;
+        CHECK(!eng_free(4, E_JUNO) && !eng_free(4, E_ACID) && !eng_free(4, E_PHYS) && eng_free(4, E_VPS),
+              "13. a fifth one (PHYS, ACID, JUNO) is refused, VPS is not");
+        printf("13. Clipper's engines: %u sounds play, ACID's accent and slide, JUNO's CHOR, four heavy tracks: %s\n", n,
+               fails ? "NO" : "ok");
+    }
     if (fails) { printf("features_test: %d failures\n", fails); return 1; }
     printf("features_test: passed\n");
     return 0;
