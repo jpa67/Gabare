@@ -9,5 +9,6 @@
   "cheat": "https://jpa67.github.io/Gabare/aide.html",
   "image": "docs/img/gabare/boot.png",
   "color": "#3ED8FF",
-  "sounds": "licensed: synthesised presets from Skiff, JIANT, SLOOP, Clipper and Guru-600, GPL-3.0 (Guru-600's programs 1 to 100 are Sequential's Prophet-600 factory programs, no licence stated); the FM-1's 128 voices from M-VAVE's fm1_open, Apache-2.0"
+  "sounds": "licensed: synthesised presets from Skiff, JIANT, SLOOP, Clipper and Guru-600, GPL-3.0 (Guru-600's programs 1 to 100 are Sequential's Prophet-600 factory programs, no licence stated); the FM-1's 128 voices from M-VAVE's fm1_open, Apache-2.0",
+  "verify": "hub-207491ae"
 }
