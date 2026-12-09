@@ -1,6 +1,5 @@
 {
   "what": "KAWA's pocket tracker with 21 synth engines from Skiff, JIANT, SLOOP, Clipper and Guru-600 (P600), 578 factory sounds, a 15-mode arpeggiator, chords, scenes, MIDI by channel, the FM-1's own voices and DX7 banks on the FM track, songs to and from Fm1Studio. A fork of KAWA.",
-  "displayname": "Gabare",
   "author": "jpa67, on KAWA by Omnipotard",
   "kinds": [
     "tracker"
