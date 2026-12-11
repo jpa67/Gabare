@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Omnipotard
-/* The home page (index.html + install/webinstall.js) in a real Chromium, with the simulated FM-1 of tests/fm1_mock.js
+/* Gabare's home page (index.html, in French, + install/webinstall.js) in a real Chromium, with the simulated FM-1 of tests/fm1_mock.js
  * standing in for Web MIDI (headless Chromium has no MIDI device): the page itself, the button, the confirm dialog, the
  * progress bar, the warnings while writing, the errors, file://. Needs Playwright and a Chromium:
  *
@@ -75,23 +75,30 @@ const appOk = page => page.evaluate(async name => {                  // the simu
 const stats = page => page.evaluate(() => JSON.parse(JSON.stringify(window.__dev.stats)));
 async function shot(page, name) { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name), fullPage: true }); } }
 
-test("the page: content, image, links, no network, no console error", async () => {
+test("the page: content, pictures, links, no network, no console error", async () => {
     const { ctx, page, seen } = await open();
-    assert.equal(await page.title(), "KAWA — Pocket Tracker for the M-VAVE FM-1");
-    assert.equal(await text(page, "h1"), "KAWA — Pocket Tracker for the M-VAVE FM-1");
-    assert.equal(await text(page, ".lead"), "A free tracker firmware for the M-VAVE FM-1. Write patterns on six tracks (FM, chiptune, drums, breaks, samples), chain them into a song, and play live effects. Beta, GPL-3.0.");
-    const warn = await text(page, ".warn");
-    assert.match(warn, /Tested on a real FM-1/); assert.match(warn, /unofficial firmware/); assert.match(warn, /at your own risk/); assert.match(warn, /M-UPGRADE/);
-    assert.match(await text(page, "#browsers"), /Chrome, Edge or Opera/); assert.match(await text(page, "#browsers"), /Firefox and Safari/);
-    assert.match(await text(page, "#browsers"), /INSTALL-Windows\.bat/);
+    assert.equal(await page.title(), "Gabare — installer sur le M-VAVE FM-1");
+    assert.equal(await page.$eval("html", h => h.lang), "fr");
+    assert.equal(await text(page, "h1"), "GABARE — le tracker de KAWA, les moteurs de Skiff, de JIANT, de SLOOP, de Clipper et de Guru-600");
+    const lead = (await text(page, ".lead")).replace(/\s+/g, " ");
+    assert.match(lead, /c'est KAWA d'Omnipotard/); assert.match(lead, /soit vingt et un moteurs au choix sur chaque piste/);
+    assert.match(lead, /Il n'a plus le moteur SAMPLE de KAWA\./); assert.match(lead, /Bêta, GPL-3\.0\.$/);
+    const warn = (await text(page, ".warn")).replace(/\s+/g, " ");
+    assert.match(warn, /Essayé sur un vrai FM-1/); assert.match(warn, /firmware non officiel/); assert.match(warn, /à installer à tes risques/); assert.match(warn, /M-UPGRADE/);
+    const nav = (await text(page, "#browsers")).replace(/\s+/g, " ");
+    assert.match(nav, /Chrome, Edge ou Opera/); assert.match(nav, /Firefox et Safari ne l'ont pas/); assert.match(nav, /INSTALL-Windows\.bat/);
     assert.match(await text(page, "#official"), /M-UPGRADE/);
     assert.equal(await page.$eval("#official a", a => a.getAttribute("href")), "https://github.com/Guizmoh/Kawa-Tracker-Fm1#go-back-to-the-official-firmware-or-install-another-one");
-    assert.equal(await page.$eval(".hero img", i => [i.getAttribute("src"), i.complete && i.naturalWidth]).then(x => x.join(" ")), "manual/img/kawa-preview.png 1280");
+    // the six screens of the FM-1, all loaded (480 x 480)
+    const shots = await page.$$eval(".shots img", l => l.map(i => [i.getAttribute("src").replace(/\?.*$/, ""), i.complete && i.naturalWidth]));
+    assert.deepEqual(shots, ["boot", "son-analog", "son-phys", "son-corde", "arpege", "fm-dx7"].map(n => [`docs/img/gabare/${n}.png`, 480]));
     const hrefs = await page.$$eval("a[href]", a => a.map(x => x.getAttribute("href")));
-    for (const h of ["manual/index.html", "manual/fr.html", "manual/es.html", "emulator/index.html", "samples.html", "https://github.com/Guizmoh/Kawa-Tracker-Fm1", "https://github.com/Guizmoh/Kawa-Tracker-Fm1#readme"]) assert.ok(hrefs.includes(h), h);
-    assert.equal(await page.$eval("#go", b => b.textContent.trim() + "|" + b.disabled), "Install KAWA|false");
-    assert.equal(await text(page, "#status"), "Ready.");
-    assert.match(await text(page, "#pkg"), /^Package: kawa-/);
+    for (const h of ["tuto.html", "aide.html", "dx7.html", "manual/fr.html", "README.fr.md"]) assert.ok(hrefs.includes(h), h);
+    assert.ok(!hrefs.includes("samples.html"), "the sample page is gone with Gabare's sample slots (0.9)");
+    assert.equal(await page.$eval("#go", b => b.textContent.trim() + "|" + b.disabled), "Installer Gabare|false");
+    assert.equal(await text(page, "#status"), "Prêt.");
+    await page.waitForFunction(() => !document.getElementById("pkg").hidden);
+    assert.match(await text(page, "#pkg"), /^Paquet : gabare-[\d.]+\.fwsc$/);
     assert.deepEqual(seen.external, [], "something was loaded from the network");
     assert.deepEqual(seen.errors, []);
     // no horizontal scroll at desktop and phone width
@@ -106,8 +113,8 @@ test("the page: content, image, links, no network, no console error", async () =
 test("a browser without Web MIDI: the message, the buttons off", async () => {
     const { ctx, page } = await open({ noWebMidi: true });
     assert.equal(await page.$eval("#go", b => b.disabled), true);
-    assert.equal(await text(page, "#status"), "This browser cannot install KAWA.");
-    assert.match(await text(page, "#error"), /^Error: this browser has no Web MIDI with SysEx, which the installer needs to talk to the FM-1\. Use Chrome, Edge or Opera on a computer/);
+    assert.equal(await text(page, "#status"), "Ce navigateur ne peut pas installer Gabare.");
+    assert.match(await text(page, "#error"), /^Erreur : this browser has no Web MIDI with SysEx, which the installer needs to talk to the FM-1\. Use Chrome, Edge or Opera on a computer/);
     assert.ok(await visible(page, "#error"));
     await ctx.close();
 });
@@ -117,13 +124,13 @@ test("install: cancel in the dialog writes nothing; confirm writes; the guards w
     await page.click("#go");
     await page.waitForFunction(() => document.getElementById("dlg").open);
     const info = await text(page, "#dlg");
-    assert.match(info, /Write KAWA to the FM-1\?/); assert.match(info, /Do not unplug the FM-1/); assert.match(info, /do not close or reload this page/);
-    assert.match(await text(page, "#dlg-info"), /^Package FM-1_957 \(kawa-[\d.]+\.fwsc\) onto the device FM-1_015 on the port "FM-1"\.$/);
+    assert.match(info, /Écrire Gabare dans le FM-1 \?/); assert.match(info, /Ne débranche pas le FM-1/); assert.match(info, /ne ferme pas et ne recharge pas cette page/);
+    assert.match(await text(page, "#dlg-info"), /^Paquet FM-1_4227 \(gabare-[\d.]+\.fwsc\) vers l'appareil FM-1_015 sur le port « FM-1 »\.$/);
     assert.equal(await page.evaluate(() => document.getElementById("dlg-no") === document.activeElement), true, "Cancel has the focus, not the write button");
     await shot(page, "dialog.png");
     await page.click("#dlg-no");
-    await page.waitForFunction(() => document.getElementById("status").textContent.startsWith("Cancelled"));
-    assert.equal(await text(page, "#status"), "Cancelled. Nothing was written.");
+    await page.waitForFunction(() => document.getElementById("status").textContent.startsWith("Annulé"));
+    assert.equal(await text(page, "#status"), "Annulé. Rien n'a été écrit.");
     assert.equal((await stats(page)).upgrades, 0);
     assert.equal(await page.$eval("#go", b => b.disabled), false);
     // again, and yes
@@ -138,19 +145,19 @@ test("install: cancel in the dialog writes nothing; confirm writes; the guards w
                  pick: document.getElementById("pick").className, status: document.getElementById("status").textContent, writing: document.body.className };
     });
     assert.equal(mid.guard, true, "beforeunload must warn while writing");
-    assert.equal(mid.keep, true); assert.equal(mid.go, true); assert.match(mid.pick, /off/); assert.match(mid.status, /^Writing \d+%$/); assert.equal(mid.writing, "writing");
+    assert.equal(mid.keep, true); assert.equal(mid.go, true); assert.match(mid.pick, /off/); assert.match(mid.status, /^Écriture \d+ %$/); assert.equal(mid.writing, "writing");
     await shot(page, "writing.png");
     await page.waitForSelector("#done:not([hidden])", { timeout: 60000 });
-    assert.equal(await text(page, "#done"), "Done: the FM-1 runs KAWA (FM-1_957).");
-    assert.equal(await text(page, "#status"), "Done: the FM-1 runs KAWA (FM-1_957).");
+    assert.equal(await text(page, "#done"), "Terminé : le FM-1 tourne sous Gabare (FM-1_4227).");
+    assert.equal(await text(page, "#status"), "Terminé : le FM-1 tourne sous Gabare (FM-1_4227).");
     const end = await page.evaluate(() => {
         const e = new Event("beforeunload", { cancelable: true }); dispatchEvent(e);
         return { guard: e.defaultPrevented, keep: !document.getElementById("keep").hidden, go: document.getElementById("go").disabled,
                  bar: document.getElementById("bar").getAttribute("aria-valuenow"), log: document.getElementById("log").textContent };
     });
     assert.deepEqual([end.guard, end.keep, end.go, end.bar], [false, false, false, "100"], "guards released at the end");
-    assert.match(end.log, /^package: FM-1_957 {2}\(kawa-/); assert.match(end.log, /device: {2}FM-1_015 {2}\(FM-1\)/);
-    assert.match(end.log, /Starting the update on FM-1_015\nSwitching to update mode\nRestarting\ndone: the FM-1 runs FM-1_957$/);
+    assert.match(end.log, /^package: FM-1_4227 {2}\(gabare-/); assert.match(end.log, /device: {2}FM-1_015 {2}\(FM-1\)/);
+    assert.match(end.log, /Starting the update on FM-1_015\nSwitching to update mode\nRestarting\ndone: the FM-1 runs FM-1_4227$/);
     assert.equal(await appOk(page), true, "the simulated chip does not hold the package");
     const st = await stats(page);
     assert.equal(st.finishes, 1); assert.equal(st.upgrades, 2);
@@ -178,38 +185,39 @@ test("closing the tab while writing: the browser asks first (the real beforeunlo
     await ctx.close();
 });
 
-test("a newer package named in install/SHA256SUMS (0.7) is the one the page shows, downloads and installs: no version in the page", async () => {
+test("a newer package named in install/SHA256SUMS (0.16) is the one the page shows, downloads and installs: no version in the page", async () => {
     const hash = require("node:crypto").createHash("sha256").update(PKG).digest("hex");
     const { ctx, page, seen } = await open({ before: async pg => {
-        await pg.route("**/install/SHA256SUMS", r => r.fulfill({ contentType: "text/plain", body: `${hash}  kawa-0.7.fwsc\n${"c".repeat(64)}  kawa-0.4.fwsc\n${"d".repeat(64)}  older/kawa-0.3.fwsc\n` }));
-        await pg.route("**/install/kawa-0.7.fwsc", r => r.fulfill({ contentType: "application/octet-stream", body: PKG }));
+        await pg.route("**/install/SHA256SUMS", r => r.fulfill({ contentType: "text/plain", body: `${hash}  gabare-0.16.fwsc\n${"c".repeat(64)}  gabare-0.15.fwsc\n${"d".repeat(64)}  older/gabare-0.14.fwsc\n` }));
+        await pg.route("**/install/gabare-0.16.fwsc", r => r.fulfill({ contentType: "application/octet-stream", body: PKG }));
     } });
-    assert.equal(await text(page, "#pkg"), "Package: kawa-0.7.fwsc");
+    await page.waitForFunction(() => !document.getElementById("pkg").hidden);
+    assert.equal(await text(page, "#pkg"), "Paquet : gabare-0.16.fwsc");
     await page.click("#go");
     await page.waitForFunction(() => document.getElementById("dlg").open);
-    assert.match(await text(page, "#dlg-info"), /\(kawa-0\.7\.fwsc\)/);
+    assert.match(await text(page, "#dlg-info"), /\(gabare-0\.16\.fwsc\)/);
     await page.click("#dlg-yes");
     await page.waitForSelector("#done:not([hidden])", { timeout: 60000 });
-    assert.equal(await text(page, "#done"), "Done: the FM-1 runs KAWA (FM-1_957).");
-    assert.ok(seen.requests.some(u => u.endsWith("/install/kawa-0.7.fwsc")) && !seen.requests.some(u => u.endsWith("/install/kawa-0.4.fwsc")));
+    assert.equal(await text(page, "#done"), "Terminé : le FM-1 tourne sous Gabare (FM-1_4227).");
+    assert.ok(seen.requests.some(u => u.endsWith("/install/gabare-0.16.fwsc")) && !seen.requests.some(u => u.endsWith("/install/gabare-0.15.fwsc")));
     await ctx.close();
 });
 
 test("a local damaged .fwsc: refused, nothing written, no MIDI asked; then a good local file installs", async () => {
     const { ctx, page } = await open();
     const bad = Buffer.from(PKG); bad[0x40000 + 20] ^= 1;
-    await page.setInputFiles("#file", { name: "kawa-damaged.fwsc", mimeType: "application/octet-stream", buffer: bad });
+    await page.setInputFiles("#file", { name: "gabare-damaged.fwsc", mimeType: "application/octet-stream", buffer: bad });
     await page.waitForFunction(() => !document.getElementById("error").hidden);
-    assert.match(await text(page, "#error"), /^Error: kawa-damaged\.fwsc: damaged package \(flash\.bin: CRC\); nothing was written\. Download it again\.$/);
-    assert.equal(await text(page, "#status"), "Stopped. Nothing was written.");
+    assert.match(await text(page, "#error"), /^Erreur : gabare-damaged\.fwsc: damaged package \(flash\.bin: CRC\); nothing was written\. Download it again\.$/);
+    assert.equal(await text(page, "#status"), "Arrêté. Rien n'a été écrit.");
     assert.equal(await page.evaluate(() => window.__midi.requests), 0);
     assert.equal(await page.$eval("#go", b => b.disabled), false);
-    await page.setInputFiles("#file", { name: "kawa-local.fwsc", mimeType: "application/octet-stream", buffer: PKG });
+    await page.setInputFiles("#file", { name: "gabare-local.fwsc", mimeType: "application/octet-stream", buffer: PKG });
     await page.waitForFunction(() => document.getElementById("dlg").open);
-    assert.match(await text(page, "#dlg-info"), /\(kawa-local\.fwsc\)/);
+    assert.match(await text(page, "#dlg-info"), /\(gabare-local\.fwsc\)/);
     await page.click("#dlg-yes");
     await page.waitForSelector("#done:not([hidden])", { timeout: 60000 });
-    assert.equal(await text(page, "#done"), "Done: the FM-1 runs FM-1_957.", "a local file does not claim to be KAWA");
+    assert.equal(await text(page, "#done"), "Terminé : le FM-1 tourne sous FM-1_4227.", "a local file does not claim to be Gabare");
     assert.equal(await appOk(page), true);
     assert.equal(await page.evaluate(() => document.getElementById("error").hidden), true, "the old error is gone");
     await ctx.close();
@@ -221,8 +229,8 @@ test("the cable is cut mid-write: the error shows, the guards go; replugged, a s
     await page.waitForFunction(() => document.getElementById("dlg").open);
     await page.click("#dlg-yes");
     await page.waitForFunction(() => !document.getElementById("error").hidden, null, { timeout: 60000 });
-    assert.match(await text(page, "#error"), /^Error: the loader was disconnected after \d+ requests\. Replug the USB cable and run the install again to finish$/);
-    assert.equal(await text(page, "#status"), "Stopped.");
+    assert.match(await text(page, "#error"), /^Erreur : the loader was disconnected after \d+ requests\. Replug the USB cable and run the install again to finish$/);
+    assert.equal(await text(page, "#status"), "Arrêté.");
     assert.equal(await page.evaluate(() => { const e = new Event("beforeunload", { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; }), false);
     assert.equal(await page.$eval("#go", b => b.disabled), false);
     assert.equal(await page.evaluate(() => window.__dev.record), true);
@@ -241,13 +249,13 @@ test("no FM-1 / wrong model: the message, no dialog, nothing written", async () 
     let t = await open({ noDevice: true });
     await t.page.click("#go");
     await t.page.waitForFunction(() => !document.getElementById("error").hidden);
-    assert.equal(await text(t.page, "#error"), "Error: FM-1 not found (USB data cable? another app using it?)\n  MIDI inputs: (none)");
+    assert.equal(await text(t.page, "#error"), "Erreur : FM-1 not found (USB data cable? another app using it?)\n  MIDI inputs: (none)");
     assert.equal(await t.page.evaluate(() => document.getElementById("dlg").open), false);
     await t.ctx.close();
     t = await open({ dev: { appId: "FM-2_015" } });
     await t.page.click("#go");
     await t.page.waitForFunction(() => !document.getElementById("error").hidden);
-    assert.match(await text(t.page, "#error"), /^Error: the device is FM-2_015, the package is for FM-1_957$/);
+    assert.match(await text(t.page, "#error"), /^Erreur : the device is FM-2_015, the package is for FM-1_4227$/);
     assert.equal(await t.page.evaluate(() => document.getElementById("dlg").open), false);
     assert.equal((await stats(t.page)).upgrades, 0);
     await t.ctx.close();
@@ -257,28 +265,29 @@ test("Advanced: check the connection, and a port filter", async () => {
     const { ctx, page } = await open();
     await page.click("summary");
     await page.click("#probe");
-    await page.waitForFunction(() => document.getElementById("status").textContent.startsWith("FM-1 found"));
-    assert.equal(await text(page, "#status"), 'FM-1 found on the port "FM-1": FM-1_015, running.');
+    await page.waitForFunction(() => document.getElementById("status").textContent.startsWith("FM-1 trouvé"));
+    assert.equal(await text(page, "#status"), "FM-1 trouvé sur le port « FM-1 » : FM-1_015, en marche.");
     await page.fill("#port", "nothing-like-this");
     await page.click("#probe");
     await page.waitForFunction(() => !document.getElementById("error").hidden);
-    assert.match(await text(page, "#error"), /^Error: no MIDI port matching 'nothing-like-this' answered/);
+    assert.match(await text(page, "#error"), /^Erreur : no MIDI port matching 'nothing-like-this' answered/);
     await ctx.close();
 });
 
 test("from file://: the page works, the download cannot, a local file installs", async () => {
     const { ctx, page, seen } = await open({}, "file://" + path.join(ROOT, "index.html"));
-    assert.match(await text(page, "#pkg"), /^Opened from a file: the page cannot download the package/);
-    assert.equal(await page.$eval(".hero img", i => i.complete && i.naturalWidth), 1280);
+    await page.waitForFunction(() => !document.getElementById("pkg").hidden);
+    assert.match(await text(page, "#pkg"), /^Page ouverte depuis un fichier : elle ne peut pas télécharger le paquet\. Utilise un fichier \.fwsc local \(install\/gabare-\*\.fwsc\)\.$/);
+    assert.equal(await page.$eval(".shots img", i => i.complete && i.naturalWidth), 480);
     await page.click("#go");
     await page.waitForFunction(() => !document.getElementById("error").hidden);
-    assert.match(await text(page, "#error"), /^Error: cannot read install\/SHA256SUMS to find the newest package \(.*\); opened from a file, or offline\? Choose the \.fwsc file from the install folder instead$/);
+    assert.match(await text(page, "#error"), /^Erreur : cannot read install\/SHA256SUMS to find the newest package \(.*\); opened from a file, or offline\? Choose the \.fwsc file from the install folder instead$/);
     assert.equal(await page.evaluate(() => window.__midi.requests), 0);
     await page.setInputFiles("#file", { name: PKGNAME, mimeType: "application/octet-stream", buffer: PKG });
     await page.waitForFunction(() => document.getElementById("dlg").open);
     await page.click("#dlg-yes");
     await page.waitForSelector("#done:not([hidden])", { timeout: 60000 });
-    assert.equal(await text(page, "#done"), "Done: the FM-1 runs FM-1_957.");
+    assert.equal(await text(page, "#done"), "Terminé : le FM-1 tourne sous FM-1_4227.");
     assert.deepEqual(seen.external, []);
     await ctx.close();
 });

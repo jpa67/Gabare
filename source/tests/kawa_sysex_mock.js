@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Omnipotard
-/* A simulated FM-1 running KAWA on a simulated Web MIDI, for install/websamples.js (source/tests/websamples_test.js, in
- * Node, and websamples_ui_test.js, inside a real Chromium whose headless build has no MIDI device).
+/* A simulated FM-1 running Gabare on a simulated Web MIDI, for install/websamples.js as dx7.html uses it to send a DX7
+ * bank (source/tests/websamples_test.js, in Node, and websamples_ui_test.js, inside a real Chromium whose headless build
+ * has no MIDI device).
  *
- * MockFm1 is kawa_sysex.c, port for port, written from the C code and not from the page under test: usb.c's SysEx intake
- * (status bytes abort a frame, 640 bytes at most), app_sysex (the decoder holds 300 bytes), kw_handle (INFO, BEGIN,
- * WRITE, END, ERASE, LIST with their codes), the session and its 10 s timeout, a NOR flash (programming only clears
- * bits; a program over unerased bytes is recorded as a violation) with the four slots of 36 KiB, the header written
- * last after the CRC of what reached the flash. It records every refusal it gives (`refusals`) and everything a correct
- * client never causes (`violations`). Faults (option `faults`): dropReply / dropRequest / dupReply [{cmd, nth}],
- * muteAfter / disconnectAfter {cmd, count}, corrupt {cmd, nth, index}, failProg / failErase (the n-th call).
+ * MockFm1 is Gabare's kawa_sysex.c, port for port, written from the C code and not from the page under test: usb.c's
+ * SysEx intake (status bytes abort a frame, 640 bytes at most), app_sysex (the decoder holds 300 bytes), kw_handle (INFO
+ * with "GABARE", its engines and the bank's byte; DX BEGIN, DX WRITE, DX END, DX READ with their codes; KAWA's sample
+ * commands 2..6 refused with 1, as Gabare 0.9 does), the session and its 10 s timeout, a NOR flash for the bank's sector
+ * (programming only clears bits; a program over unerased bytes is recorded as a violation), the bank checked at DX END
+ * (whole, its CRC-32, 7-bit bytes, a name) and erased when it is not. With `kawa: true` it answers as KAWA does: INFO
+ * without "GABARE", no DX command. It records every refusal it gives (`refusals`) and everything a correct client never
+ * causes (`violations`). Faults (option `faults`): dropReply / dropRequest / dupReply [{cmd, nth}], muteAfter /
+ * disconnectAfter {cmd, count}, corrupt {cmd, nth, index}, failProg / failErase (the n-th call).
  * MockMidi has the shape of Web MIDI: MIDIAccess {inputs, outputs, onstatechange}, ports {id, name, state, connection,
  * open(), close(), onmidimessage, addEventListener, send()}; input events only while the port is open; send() on an
  * unplugged port throws InvalidStateError; a SysEx without the permission throws InvalidAccessError.
@@ -23,9 +26,11 @@
 const defer = fn => (typeof setImmediate === "function" ? setImmediate(fn) : setTimeout(fn, 0));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-/* kawa_sysex.c, port for port (and usb.c's SysEx intake). Constants as kawa_core.c. */
-const NUSR = 4, USR_SIZE = 0x9000, USR_DATA = 0x100, USR_CAP = USR_SIZE - USR_DATA, USR_MAGIC = 0x504D534B;
+/* kawa_sysex.c, port for port (and usb.c's SysEx intake). Constants as kawa_edit.c (DX_SIZE) and kawa_sysex.c. */
+const DX_SIZE = 4096, DX_CHUNK = 64, DX_SLOT = 0xDD;
+const KAWA_NUSR = 4, KAWA_CAP = 0x9000 - 0x100;        // what KAWA's INFO says (kawa: true)
 const OK = 0, EARGS = 1, EBUSY = 2, EFLASH = 3, ECRC = 4, ESTATE = 5;
+const CMD = { INFO: 1, DXBEGIN: 16, DXWRITE: 17, DXEND: 18, DXREAD: 19 };
 
 function cPack7(inp, n) {                              // kw_pack7
     const out = [];
@@ -52,14 +57,20 @@ function cCrc(u8) {                                    // zlib's CRC-32, bit by 
     return (~c) >>> 0;
 }
 
+function dxValid(b) {                                  // kawa_edit.c dx_valid: 7-bit bytes everywhere, a name
+    for (let i = 0; i < DX_SIZE; i++) if (b[i] & 0x80) return false;
+    return b[118] >= 0x20;
+}
+
 class MockFm1 {
     constructor(o = {}) {
-        this.o = Object.assign({ version: "0.4", playing: false, nusr: NUSR, capReported: USR_CAP, faults: {}, silentToKawa: false,
-                                 infoMagic: "KAWA", chunk: 0, noise: false }, o);
-        this.flash = new Uint8Array(NUSR * USR_SIZE).fill(0xFF);       // [STORE .. ] the four slots, NOR
+        this.o = Object.assign({ version: "0.15", playing: false, faults: {}, silentToKawa: false, infoMagic: "KAWA", kawa: false,
+                                 flashKnown: true, engines: 21, prjSize: 0, prjVersion: 7, bank: null, chunk: 0, noise: false }, o);
+        this.flash = new Uint8Array(DX_SIZE).fill(0xFF);              // the DX7 bank's sector (DX_AT), NOR
+        if (this.o.bank) this.flash.set(this.o.bank);
         this.ms = 0;                                    // fm1_ms (tick() moves it)
         this.slot = 0xFF; this.next = 0; this.kwMs = 0; this.lastRc = 0;
-        this.audioHold = 0; this.smpKill = 0; this.sqPlay = this.o.playing ? 1 : 0;
+        this.audioHold = 0; this.sqPlay = this.o.playing ? 1 : 0;
         this.refusals = [];                             // [{cmd, rc, why}]: every non-zero code it gave
         this.violations = [];                           // what a correct client never causes
         this.toasts = 0;
@@ -67,21 +78,19 @@ class MockFm1 {
         this.counts = {};                               // frames arrived, per command (the faults' "nth")
         this.processed = {};
         this.sxOn = 0; this.sxPos = 0; this.sxCollect = 0; this.sxReady = 0; this.sxFrame = [];
-        this.eraseCalls = 0; this.progCalls = 0; this.erased = [];
+        this.eraseCalls = 0; this.progCalls = 0; this.erased = 0;
         this.dead = false;                              // mute: nothing is processed any more
         this.unplugged = false;
         this.out = null;                                // set by MockMidi: (Uint8Array) -> void
         this.onUnplug = null;
         this.boot();
     }
-    // ---- the flash (kw_erase, kw_prog, kw_read, kw_xip; host stand-in of kawa_sysex.c, with the faults)
-    kwErase(off) {
+    // ---- the flash (kw_erase, kw_prog, kw_xip; host stand-in of kawa_sysex.c, with the faults)
+    kwErase() {
         this.eraseCalls++;
         if (this.o.faults.failErase && this.eraseCalls === this.o.faults.failErase) return -1;
-        const b = off & ~0xFFF;
-        if (off !== b) this.violations.push("erase not on a sector boundary");
-        this.erased.push(b);
-        this.flash.fill(0xFF, b, b + 0x1000);
+        this.erased++;
+        this.flash.fill(0xFF);
         return 0;
     }
     kwProg(off, p) {
@@ -94,33 +103,11 @@ class MockFm1 {
         }
         return 0;
     }
-    kwRead(off, n) { return this.flash.slice(off, off + n); }
-    slotAt(k) { return k * USR_SIZE; }
-    hdrOf(b) {
-        const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-        return { magic: dv.getUint32(0, true), len: dv.getUint32(4, true), rate: dv.getUint32(8, true), name: b.slice(12, 24),
-                 crc: dv.getUint32(24, true), raw: b };
-    }
-    usrCheck(k, h) {                                    // a slot's header and its sound agree
-        if (h.magic !== USR_MAGIC || h.len < 64 || h.len > USR_CAP || (h.rate !== 22050 && h.rate !== 11025)) return false;
-        return cCrc(this.flash.subarray(this.slotAt(k) + USR_DATA, this.slotAt(k) + USR_DATA + h.len)) === h.crc;
-    }
-    boot() {                                            // usr_boot: the slots that hold a sound
-        this.usrData = new Array(NUSR).fill(null);
-        this.usrHdr = new Array(NUSR).fill(null);
-        for (let k = 0; k < NUSR; k++) {
-            const h = this.hdrOf(this.kwRead(this.slotAt(k), 36));
-            if (!this.usrCheck(k, h)) continue;
-            h.name[11] = 0;
-            this.usrHdr[k] = h;
-            this.usrData[k] = true;
-        }
+    boot() {                                            // kw_boot: the DX7 bank, if a valid one is there
+        this.dxOk = dxValid(this.flash) ? 1 : 0;
         this.slot = 0xFF; this.audioHold = 0;
     }
-    slotSound(k) {                                      // what the audio interrupt would read, or null
-        return this.usrData[k] ? this.flash.slice(this.slotAt(k) + USR_DATA, this.slotAt(k) + USR_DATA + this.usrHdr[k].len) : null;
-    }
-    slotName(k) { const n = this.usrHdr[k].name; const z = n.indexOf(0); return String.fromCharCode(...(z < 0 ? n : n.subarray(0, z))); }
+    bank() { return this.dxOk ? this.flash.slice() : null; }   // what FM SOUND would play, or null
     tick(ms) {                                          // time passes: kw_poll
         this.ms += ms;
         if (this.slot !== 0xFF && this.ms - this.kwMs > 10000) this.endSession();
@@ -136,12 +123,6 @@ class MockFm1 {
     }
     emit(u8) { if (this.out && !this.unplugged) this.out(u8); }
     endSession() { this.slot = 0xFF; this.audioHold = 0; }
-    takeSlot(k) {
-        if (k >= NUSR) return EARGS;
-        if (this.sqPlay) return EBUSY;
-        this.usrData[k] = null; this.smpKill = 1; this.audioHold = 1;
-        return OK;
-    }
     // ---- kw_handle
     handle(cmd, a, n) {
         const r = new Uint8Array(100);
@@ -149,72 +130,80 @@ class MockFm1 {
         r[0] = OK; r[1] = k & 0xFF;
         this.kwMs = this.ms;
         const rc = (c, why) => { r[0] = c; this.refusals.push({ cmd, rc: c, why }); };
-        switch (cmd) {
+        const kawa = this.o.kawa;
+        switch (kawa && cmd !== 1 ? -1 : cmd) {
         case 1: {
             const V = (this.o.version + "    ").slice(0, 4);
             const M = this.o.infoMagic;
             for (let i = 0; i < 4; i++) r[1 + i] = M.charCodeAt(i);
             for (let i = 0; i < 4; i++) r[5 + i] = V.charCodeAt(i);
-            r[9] = this.o.nusr; r[10] = this.o.capReported & 255; r[11] = (this.o.capReported >> 8) & 255; r[12] = (this.o.capReported >> 16) & 255;
-            this.reply(cmd, r, 13);
+            if (kawa) {                                 // KAWA: its slots, and nothing after
+                r[9] = KAWA_NUSR; r[10] = KAWA_CAP & 255; r[11] = (KAWA_CAP >> 8) & 255; r[12] = (KAWA_CAP >> 16) & 255;
+                this.reply(cmd, r, 13);
+                return;
+            }
+            r[9] = 0; r[10] = r[11] = r[12] = 0;        // (Gabare 0.9) no sample slot
+            for (let i = 0; i < 6; i++) r[13 + i] = "GABARE".charCodeAt(i);
+            r[19] = this.o.engines;
+            r[20] = this.dxOk;
+            r[21] = this.o.prjSize & 255; r[22] = (this.o.prjSize >> 8) & 255; r[23] = (this.o.prjSize >> 16) & 255;
+            r[24] = this.o.prjVersion;
+            r[25] = 1;                                  // it takes a song
+            r[26] = this.o.flashKnown ? 1 : 0;          // a flash chip it knows
+            r[27] = 1;                                  // MODE PC
+            this.reply(cmd, r, 28);
             return;
         }
-        case 2: {
-            if (n !== 1) { rc(EARGS, "BEGIN length"); break; }
-            if (this.slot !== 0xFF && this.slot !== k) this.endSession();
-            const t = this.takeSlot(k);
-            if (t) { rc(t, "take_slot"); break; }
-            if (this.kwErase(this.slotAt(k))) { rc(EFLASH, "erase header"); this.endSession(); break; }   // the header first: empty
-            this.slot = k; this.next = 0;
+        case 2: case 3: case 4: case 5: case 6:
+            rc(EARGS, "KAWA's sample commands: gone with SAMPLE");
             break;
-        }
-        case 3: {
+        case 16:                                        // DX BEGIN
+            if (n !== 1 || k !== 0) { rc(EARGS, "DX BEGIN arguments"); break; }
+            if (!this.o.flashKnown) { rc(EFLASH, "unknown flash chip"); break; }
+            if (this.sqPlay) { rc(EBUSY, "playing"); break; }
+            if (this.slot !== 0xFF) this.endSession();
+            this.dxOk = 0;
+            this.audioHold = 1;
+            if (this.kwErase()) { rc(EFLASH, "erase"); this.endSession(); break; }
+            this.slot = DX_SLOT; this.next = 0;
+            break;
+        case 17: {                                      // DX WRITE
             const off = n >= 4 ? (a[1] | a[2] << 8 | a[3] << 16) >>> 0 : 0xFFFFFFFF, len = (n - 4) >>> 0;
             r[2] = n >= 4 ? a[1] : 0; r[3] = n >= 4 ? a[2] : 0; r[4] = n >= 4 ? a[3] : 0;
-            if (n < 5 || len > 256 || (off & 0xFF) || off + len > USR_CAP) { rc(EARGS, "WRITE arguments"); this.reply(cmd, r, 5); return; }
-            if (k !== this.slot) { rc(ESTATE, "WRITE without session"); this.reply(cmd, r, 5); return; }
+            if (n < 5 || k !== 0 || len > 256 || (off & 0xFF) || off + len > DX_SIZE) { rc(EARGS, "DX WRITE arguments"); this.reply(cmd, r, 5); return; }
+            if (this.slot !== DX_SLOT) { rc(ESTATE, "DX WRITE without session"); this.reply(cmd, r, 5); return; }
             if (off + 256 === this.next) { r[0] = this.lastRc; this.reply(cmd, r, 5); return; }   // the same frame again
-            if (off !== this.next) { rc(ESTATE, "WRITE out of order"); this.reply(cmd, r, 5); return; }
-            const at = this.slotAt(k) + USR_DATA + off;
-            if (((at & 0xFFF) === 0 || off === 0) && (at & ~0xFFF) !== this.slotAt(k) && this.kwErase(at & ~0xFFF)) rc(EFLASH, "erase sector");
-            else if (this.kwProg(at, a.subarray(4, 4 + len))) rc(EFLASH, "program");
+            if (off !== this.next) { rc(ESTATE, "DX WRITE out of order"); this.reply(cmd, r, 5); return; }
+            if (this.kwProg(off, a.subarray(4, 4 + len))) rc(EFLASH, "program");
             if (r[0] === OK) this.next = off + 256;
             this.lastRc = r[0];
             this.reply(cmd, r, 5);
             return;
         }
-        case 4: {
-            if (n !== 1 + 36) { rc(EARGS, "END length"); break; }
-            if (k !== this.slot) { rc(ESTATE, "END without session"); break; }
-            const h = this.hdrOf(Uint8Array.from(a.subarray(1, 37)));
-            h.name[11] = 0; h.raw.set(h.name, 12);
-            if (h.len > this.next || !this.usrCheck(k, h)) { rc(ECRC, "END header/CRC"); this.endSession(); break; }
-            const back = this.kwProg(this.slotAt(k), h.raw);
-            const rb = this.kwRead(this.slotAt(k), 36);
-            if (back || rb.length !== h.raw.length || rb.some((x, i) => x !== h.raw[i])) { rc(EFLASH, "header"); this.endSession(); break; }
-            this.usrHdr[k] = this.hdrOf(rb); this.usrData[k] = true;
+        case 18: {                                      // DX END
+            const crc = n === 5 ? (a[1] | a[2] << 8 | a[3] << 16 | a[4] << 24) >>> 0 : 0;
+            if (n !== 5 || k !== 0) { rc(EARGS, "DX END arguments"); break; }
+            if (this.slot !== DX_SLOT) { rc(ESTATE, "DX END without session"); break; }
+            if (this.next < DX_SIZE || cCrc(this.flash) !== crc || !dxValid(this.flash)) {
+                this.kwErase();                         // a bank that did not arrive whole: none
+                rc(ECRC, "DX END: short, CRC or not a bank");
+                this.endSession();
+                break;
+            }
+            this.dxOk = 1;
             this.endSession();
             this.toasts++;
             break;
         }
-        case 5: {
-            if (n !== 1) { rc(EARGS, "ERASE length"); break; }
-            const t = this.takeSlot(k);
-            if (t) { rc(t, "take_slot"); break; }
-            for (let i = 0; i < USR_SIZE; i += 0x1000) if (this.kwErase(this.slotAt(k) + i)) { rc(EFLASH, "erase"); break; }
-            this.endSession();
-            break;
-        }
-        case 6:
-            for (let i = 0; i < NUSR; i++) {
-                const q = 1 + i * 18, used = this.usrData[i] ? 1 : 0, h = this.usrHdr[i];
-                r[q] = used;
-                r[q + 1] = used ? h.rate & 255 : 0; r[q + 2] = used ? (h.rate >> 8) & 255 : 0;
-                r[q + 3] = used ? h.len & 255 : 0; r[q + 4] = used ? (h.len >> 8) & 255 : 0; r[q + 5] = used ? (h.len >> 16) & 255 : 0;
-                for (let j = 0; j < 12; j++) r[q + 6 + j] = used ? h.name[j] : 0;
-            }
-            this.reply(cmd, r, 1 + NUSR * 18);
+        case 19: {                                      // DX READ
+            const off = n === 4 ? (a[1] | a[2] << 8 | a[3] << 16) >>> 0 : 0xFFFFFFFF;
+            r[2] = n === 4 ? a[1] : 0; r[3] = n === 4 ? a[2] : 0; r[4] = n === 4 ? a[3] : 0;
+            if (n !== 4 || k !== 0 || off % DX_CHUNK || off >= DX_SIZE) { rc(EARGS, "DX READ arguments"); this.reply(cmd, r, 5); return; }
+            if (!this.dxOk) { rc(ESTATE, "DX READ: no bank"); this.reply(cmd, r, 5); return; }
+            r.set(this.flash.subarray(off, off + DX_CHUNK), 5);
+            this.reply(cmd, r, 5 + DX_CHUNK);
             return;
+        }
         default:
             rc(EARGS, "unknown command " + cmd);
             break;
@@ -252,7 +241,7 @@ class MockFm1 {
         const cmd = f.length > 3 ? f[3] : 0;
         this.counts[cmd] = (this.counts[cmd] || 0) + 1;
         const nth = this.counts[cmd], fl = this.o.faults;
-        if (this.o.silentToKawa && f[0] === 0x7D) return;                      // rescue mode: this firmware does not know KAWA's frames
+        if (this.o.silentToKawa && f[0] === 0x7D) return;                      // rescue mode: this firmware does not know these frames
         this.seen.push({ cmd, frame: Uint8Array.from([0xF0, ...f, 0xF7]) });
         if (fl.dropRequest && fl.dropRequest.some(d => d.cmd === cmd && d.nth === nth)) return;
         if (fl.corrupt && fl.corrupt.cmd === cmd && fl.corrupt.nth === nth) f[fl.corrupt.index] ^= 1;
@@ -340,5 +329,5 @@ class MockMidi {
     }
 }
 
-return { MockFm1, MockMidi, NUSR, USR_SIZE, USR_DATA, USR_CAP, USR_MAGIC, OK, EARGS, EBUSY, EFLASH, ECRC, ESTATE, cPack7, cUnpack7, cCrc };
+return { MockFm1, MockMidi, DX_SIZE, DX_CHUNK, CMD, OK, EARGS, EBUSY, EFLASH, ECRC, ESTATE, cPack7, cUnpack7, cCrc, dxValid };
 });

@@ -46,10 +46,11 @@ embedded in the page, so `../emulator/index.html` stands alone.
   checks their SHA-256 values and stops if one differs.
 
 ```sh
-./build.sh                  # -> build/kawa.fwsc, identity FM-1_957 (KAWA's, every version)
-./build.sh --release 0.10   # -> build/kawa-0.10.fwsc, identity FM-1_957, version "0.10" on the screen
-# a release is then copied twice: install/kawa-X.Y.fwsc (what the installers use, listed in install/SHA256SUMS) and kawa-X.Y.fwsc
-# at the top of the repository (the file people download); source/tests/release_check.sh checks that both are the same
+./build.sh                  # -> build/gabare.fwsc, identity FM-1_4227 (Gabare's, every version; KAWA keeps FM-1_957)
+./build.sh --release 0.15   # -> build/gabare-0.15.fwsc, identity FM-1_4227, version "0.15" on the screen
+# a release is then copied to install/gabare-X.Y.fwsc (what the web page and the launchers install) and listed in
+# install/SHA256SUMS; the one before it goes to install/older/ (listed there too). There is no package at the top of the
+# repository. source/tests/release_check.sh checks all of that
 ```
 
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations. The build fails on what would brick or
@@ -98,14 +99,23 @@ redo; the metronome (off, on, REC; three volumes; kept in the settings); 16, 32 
 into the next pattern in the loop and in the song; SCL going SCALE, MAGIC, back; and a 0.4 project (zeroed pad
 bytes) and a damaged pad loading safely.
 
-`node tests/webinstall_test.js` tests the web installer (`../install/webinstall.js`, used by the Install button
-of `../index.html`) against a simulated FM-1 on a simulated Web MIDI (`tests/fm1_mock.js`): plain Node 18+, no
-hardware and no browser. It installs the newest `../install/kawa-*.fwsc` that `../install/SHA256SUMS` names,
-so build the package first. It covers a good install (with MIDI noise, SysEx cut in pieces, a device that
+`node tests/webinstall_test.js` tests the web installer (`../install/webinstall.js`, used by the *Installer Gabare*
+button of `../index.html`) against a simulated FM-1 on a simulated Web MIDI (`tests/fm1_mock.js`): plain Node 18+, no
+hardware and no browser. It installs the newest `../install/gabare-*.fwsc` that `../install/SHA256SUMS` names
+(identity `FM-1_4227`), and checks the home page itself: French, its links all there (`tuto.html`, `aide.html`,
+`dx7.html`, `manual/fr.html`…), nothing loaded from the network, no `samples.html`. It covers a good install (with MIDI noise, SysEx cut in pieces, a device that
 re-enumerates), damaged and wrong packages (refused before any port is opened), the wrong model, an FM-1 found
 in update mode, a cable cut mid-write and the resume, and a missing, silent or busy port. With `python3` on the
 PATH it also checks the port against `../install/fm1_install.py` itself: same constants, delays, wire format,
 CRC16 and the same verdict for every damaged package.
+
+`node tests/websamples_test.js` tests `../install/websamples.js` as `../dx7.html` uses it to send a DX7 bank:
+reading a `.syx` (and refusing what is not a 32-voice bank), Gabare's INFO, and DX BEGIN / DX WRITE / DX END against
+`tests/kawa_sysex_mock.js`, a port of `firmware/src/kawa_sysex.c` (refusals, flash errors, a corrupted byte, lost
+replies, a cut cable, a cancel). With `cc` on the PATH it also sends the page's frames to the real firmware built for
+the host, and checks that the mock answers it byte for byte. KAWA's sample importer (`samples.html`) is gone with
+the sample slots (0.9). `tests/webinstall_ui_test.js` and `tests/websamples_ui_test.js` run `index.html` and
+`dx7.html` in a real Chromium (Playwright), on the same simulators; without Playwright they say SKIPPED.
 
 ## Safety: rescue, and back to the official firmware
 
@@ -177,10 +187,10 @@ sh tests/run_ui_test.sh            # the panel: pages, SELECT, protected sounds,
 sh tests/run_dualcore_test.sh      # (Gabare 0.10) two cores render the same sound, bit for bit (ThreadSanitizer)
 sh tests/run_stress_test.sh        # every sound and effect at the ends of the knobs (about 18 minutes of sound)
 AC79_SDK=~/fw-AC79_AIoT_SDK sh tests/run_loader_tests.sh    # the install path on the package in build/ (after ./build.sh)
-node tests/webinstall_test.js      # the web installer (Install button) against a simulated FM-1
-node tests/websamples_test.js      # the web sample importer, byte for byte against install/kawa_samples.py
-NODE_PATH=$(npm root -g) node tests/webinstall_ui_test.js    # the same pages in a real Chromium (Playwright)
+node tests/webinstall_test.js      # the web installer (Installer Gabare) against a simulated FM-1, and index.html
+node tests/websamples_test.js      # dx7.html's DX7 bank sending, against a port of kawa_sysex.c and the real firmware (cc)
+NODE_PATH=$(npm root -g) node tests/webinstall_ui_test.js    # index.html and dx7.html in a real Chromium (Playwright)
 NODE_PATH=$(npm root -g) node tests/websamples_ui_test.js
-sh tests/release_check.sh          # install/SHA256SUMS and the package at the top of the repository agree
+sh tests/release_check.sh          # install/SHA256SUMS matches install/ and install/older/; one package in install/
 python3 tests/manual_shots.py      # regenerates the manual's screens (../manual/img/)
 ```
