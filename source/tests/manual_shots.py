@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The manual's screens: the tutorials played on the simulator (tests/host.c), in French, English and Spanish.
+"""(Gabare) The manual's screens, on Gabare (APP_VER=X.Y): the tutorials played on the simulator (tests/host.c), in French, English and Spanish.
 
   python3 tests/manual_shots.py            (-> ../manual/img/{fr,en,es}/NN-name.png, 480 x 480)
 
 Each step is a list of panel actions; a shot is taken after it. Buttons: 0 OCT- 1 OCT+ 2 FX 3 SCL 4 ENV 5 LFO
 6 EDIT 7 GLO 8 HOME 9 SAVE 10 ARP 11 SEQ 12 PLAY 13 REC; encoders: 0 SELECT 1 ALGORITHM 2..5 KNOB 1..4
 6 PRESETS; keys: bit k = key k (0 = F3; white keys 0 2 4 6 7 9 11 12 14 16 18 19 21 23 24 26)."""
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -38,7 +39,7 @@ STEPS = [
     ("22-cell-knobs", [("key", 7), ("key", 9), ("enc", 0, -2), ("enc", 4, 1)]),
     ("23-grid-kit", [("btn", 13), ("enc", 1, 4), ("btn", 11), ("key", 0), ("key", 7), ("key", 14), ("key", 21),
                      ("key", 4), ("key", 19)]),
-    ("24-magic", [("btn", 3), ("btn", 3)]),
+    ("24-magic", [("btn", 3), ("btn", 3), ("btn", 3), ("btn", 3)]),   # ((Gabare) SCL: SCALE, ARP, ARP 2, MAGIC)
     ("25-magic-beat", [("key", WHITE[1]), ("wait", 200)]),
     ("26-clone", [("key", WHITE[11]), ("wait", 200)]),
     ("27-tracks-p02", [("btn", 8), ("wait", 1300)]),
@@ -63,20 +64,17 @@ STEPS = [
     ("56-lfo", [("btn", 5), ("enc", 2, 3)]),
     ("57-mod", [("btn", 5), ("enc", 2, 6), ("enc", 3, 8)]),
     ("58-kit", [("enc", 1, 3), ("btn", 6), ("enc", 2, 1)]),
-    ("59-sample", [("enc", 1, 1)]),
     # live
     ("60-fx", [("btn", 8), ("btn", 12), ("btn", 2), ("btn", 2), ("hold", WHITE[0]), ("wait", 600)]),
     ("61-fx-bank2", [("up",), ("btn", 1), ("hold", WHITE[2]), ("wait", 600)]),
     ("62-options", [("up",), ("btn", 12), ("btn", 7), ("btn", 7), ("btn", 7)]),
     ("63-scale", [("btn", 3)]),
-    # 0.3: the groove, a table, a sample's edit, the second trick column
+    # 0.3: the groove, a table, the second trick column ((Gabare) no sample: SAMPLE and its slots are gone)
     ("64-groove", [("btn", 7), ("btn", 7), ("enc", 4, 2), ("enc", 1, 1), ("btn", 12), ("wait", 900)]),
     ("65-table", [("btn", 12), ("btn", 8), ("enc", 1, -10), ("btn", 6), ("btn", 6), ("btn", 6), ("btn", 6),
                   ("enc", 5, 1), ("enc", 2, -4), ("enc", 3, -1), ("enc", 6, 2), ("enc", 2, 4), ("enc", 6, 1),
                   ("enc", 2, 7), ("hold", WHITE[3]), ("wait", 300)]),
-    ("66-sample-edit", [("up",), ("enc", 1, 5), ("btn", 6), ("btn", 6), ("btn", 6), ("enc", 2, 12), ("enc", 6, 1),
-                        ("enc", 2, -10), ("enc", 6, 4), ("enc", 2, 3), ("enc", 4, 1), ("wait", 300)]),
-    ("67-fx2", [("btn", 8), ("enc", 1, -10), ("press", 10), ("enc", 4, 16), ("enc", 5, 8)]),
+    ("67-fx2", [("up",), ("btn", 8), ("enc", 1, -10), ("press", 10), ("enc", 4, 16), ("enc", 5, 8)]),
     # 0.5: SENDS (the first FX page), the yellow bar of a hold, the tools of SAVE, 64 steps
     ("70-sends", [("release", 10), ("btn", 8), ("btn", 2), ("enc", 2, 5), ("enc", 3, 4), ("enc", 4, 3), ("enc", 1, 1),
                   ("enc", 2, 9), ("enc", 3, 2)]),
@@ -129,8 +127,9 @@ def main():
     build = ROOT / "build" / "manual"
     build.mkdir(parents=True, exist_ok=True)
     exe = ROOT / "build" / "host" / "kawa"
+    exe.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-Wno-unused-parameter", "-DDINGHY_HOST",
-                    '-DAPP_VER="0.10"', "-Ifirmware/src", "-Ifirmware/gen", "-o", str(exe), "firmware/src/kawa.c"],
+                    f'-DAPP_VER="{os.environ.get("APP_VER", "dev")}"', "-Ifirmware/src", "-Ifirmware/gen", "-o", str(exe), "firmware/src/kawa.c"],
                    cwd=ROOT, check=True)
     for code, lang in (("fr", 0), ("en", 1), ("es", 2)):
         s = build / f"shots-{code}.txt"

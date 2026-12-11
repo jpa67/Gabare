@@ -1,10 +1,10 @@
 #!/bin/sh
-# KAWA: installs the firmware in install/ on the M-VAVE FM-1. On Linux: ./INSTALL-Linux.sh (Debian and Ubuntu
+# Gabare (a fork of KAWA): installs the firmware in install/ on the M-VAVE FM-1. On Linux: ./INSTALL-Linux.sh (Debian and Ubuntu
 # also need: sudo apt install python3-venv).
 cd "$(dirname "$0")" || exit 1
 done_() { exit "$1"; }
 echo
-echo " KAWA - Pocket Tracker for the M-VAVE FM-1"
+echo " GABARE - KAWA's tracker, 21 engines, for the M-VAVE FM-1"
 echo " 1. Switch the FM-1 on, plug it in with a USB DATA cable, close every other MIDI program."
 echo " 2. Unplug nothing until the installer says it is done."
 echo
